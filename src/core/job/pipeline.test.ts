@@ -78,8 +78,8 @@ beforeEach(async () => {
   store = await openJobStore(`pipeline-${++n}`);
 });
 
-async function readAndMatch(sc: ReturnType<typeof fakeSc>, dryRun = true) {
-  const job = newJob({ source: 'allocine', destination: 'senscritique', dryRun, rounding: 'nearest', conflictPolicy: 'keep', testBatchSize: 2 });
+async function readAndMatch(sc: ReturnType<typeof fakeSc>) {
+  const job = newJob({ source: 'allocine', destination: 'senscritique', rounding: 'nearest', conflictPolicy: 'keep', testBatchSize: 2 });
   await store.putJob(job);
   const deps = { store, source: allocine, destination: sc.adapter, sourceCtx: allocineCtx(), destinationCtx: scCtx };
   while ((await runReadStep(job.id, deps)) === 'progressed');
@@ -87,7 +87,7 @@ async function readAndMatch(sc: ReturnType<typeof fakeSc>, dryRun = true) {
   return { job: (await store.getJob(job.id))!, deps };
 }
 
-describe('pipeline AlloCiné → SensCritique (simulation sur fixtures)', () => {
+describe('pipeline AlloCiné → SensCritique (sur fixtures)', () => {
   it('lit les 2 pages, rapproche les films et prépare l’aperçu', async () => {
     const sc = fakeSc(catalog, { '104': 7 }); // « À bout de souffle » déjà noté 7 = 3,5 × 2
     const { job } = await readAndMatch(sc);
@@ -109,7 +109,7 @@ describe('pipeline AlloCiné → SensCritique (simulation sur fixtures)', () => 
 
   it('se met en pause sur un blocage pendant la recherche, puis reprend sans relire la source', async () => {
     const sc = fakeSc(catalog);
-    const job = newJob({ source: 'allocine', destination: 'senscritique', dryRun: true, rounding: 'nearest', conflictPolicy: 'keep', testBatchSize: 3 });
+    const job = newJob({ source: 'allocine', destination: 'senscritique', rounding: 'nearest', conflictPolicy: 'keep', testBatchSize: 3 });
     await store.putJob(job);
     const deps = { store, source: allocine, destination: sc.adapter, sourceCtx: allocineCtx(), destinationCtx: scCtx };
     while ((await runReadStep(job.id, deps)) === 'progressed');
@@ -160,22 +160,25 @@ describe('pipeline AlloCiné → SensCritique (simulation sur fixtures)', () => 
     expect(await setRowSelected(store, job.id, blair.rowId, true)).toMatchObject({ selected: false });
   });
 
-  it('va jusqu’au rapport en simulation, sans aucune écriture', async () => {
+  it('écrit le lot de test, s’arrête, puis termine et produit le rapport', async () => {
     const sc = fakeSc(catalog);
-    const { job } = await readAndMatch(sc, true);
+    const { job } = await readAndMatch(sc);
+    expect(await startWriting(store, job.id)).toBe(false); // sauvegarde obligatoire
+    await store.putJob({ ...job, backupSavedAt: '2026-01-01T00:00:00.000Z' });
     expect(await startWriting(store, job.id)).toBe(true);
     expect(await runUntilStopped(job.id, { store, destination: sc.adapter, ctx: scCtx })).toBe('awaiting_confirmation');
+    expect(sc.writes).toHaveLength(2); // lot de test de 2 films
     await confirmTestBatch(store, job.id);
     expect(await runUntilStopped(job.id, { store, destination: sc.adapter, ctx: scCtx })).toBe('done');
-    expect(sc.writes).toEqual([]);
+    expect(sc.writes).toEqual([['101', 6], ['102', 9], ['103', 5], ['104', 7]]);
 
     const done = (await store.getJob(job.id))!;
     const rows = await store.getRows(job.id);
     // 4 créations (aucune note existante ici) ; Forrest Gump (à vérifier) et Blair Witch (introuvable) ignorés.
-    expect(summarize(done, rows)).toEqual({ done: 4, skipped: 2, failed: 0, pending: 0, simulated: true });
+    expect(summarize(done, rows)).toEqual({ done: 4, skipped: 2, failed: 0, pending: 0 });
     const report = buildReport(done, rows);
-    expect(report.csv.split('\r\n')[0]).toBe('titre,annee,note_source,note_convertie,conversion,note_existante,correspondance,confiance,resultat,raison,simule');
-    expect(report.csv).toContain('MIIB,2002,3/5,6,,,101,sûr,réussi,simulation : aucune écriture,oui');
+    expect(report.csv.split('\r\n')[0]).toBe('titre,annee,note_source,note_convertie,conversion,note_existante,correspondance,confiance,resultat,raison');
+    expect(report.csv).toContain('MIIB,2002,3/5,6,,,101,sûr,réussi,enregistrée et vérifiée');
   });
 
   it('exporte une sauvegarde complète avant écriture, sans identifiant utilisateur', async () => {

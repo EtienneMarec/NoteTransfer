@@ -227,7 +227,7 @@ describe('runWriteStep', () => {
     expect(await statuses()).toEqual(['ac-1:failed', 'ac-2:done']);
   });
 
-  it('en simulation, parcourt tout sans rien écrire', async () => {
+  it('termine sans rien écrire un ancien job « simulation »', async () => {
     const dest = fakeDestination();
     await setup([row(1, 3.5, 'a'), row(2, 4, 'b')], { dryRun: true, testBatchConfirmed: true, backupSavedAt: undefined });
     expect(await runUntilStopped('job1', { store, destination: dest.adapter, ctx: ctx() })).toBe('done');

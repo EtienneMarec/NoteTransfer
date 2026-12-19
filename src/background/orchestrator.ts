@@ -197,12 +197,10 @@ export async function handle(req: Request): Promise<Responses[Request['type']]> 
       if (driving) throw new LocalizedError(msg('err.jobRunning'));
       const fromFile = getAdapter(req.job.source).capabilities.read === 'file';
       if (fromFile && !req.entries?.length) throw new LocalizedError(msg('err.noFilmsInFile'));
-      // Fichier ou « à la main » : rien n'est écrit sur un site, la simulation n'a pas de sens.
       const dst = getAdapter(req.job.destination);
       const manual = req.job.writeMode === 'manual';
       if (manual && !dst.manualWrite) throw new LocalizedError(msg('err.noManualMode', { platform: dst.displayName }));
-      const noSiteWrite = manual || dst.capabilities.write === 'file';
-      const job = newJob({ ...req.job, writeMode: manual ? 'manual' : 'auto', dryRun: noSiteWrite ? false : req.job.dryRun });
+      const job = newJob({ ...req.job, writeMode: manual ? 'manual' : 'auto' });
       await store.putJob(job);
       if (fromFile) await importEntries(store, job, req.entries!);
       void drive(job.id);

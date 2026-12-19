@@ -12,7 +12,6 @@ export function NewTransfer({ onCreated }: { onCreated: (jobId: string) => void 
   const [source, setSource] = useState<PlatformId>(sources()[0]!.id);
   const dests = destinationsFor(source);
   const [destination, setDestination] = useState<PlatformId | undefined>(dests[0]?.id);
-  const [dryRun, setDryRun] = useState(true);
   const [testBatchSize, setTestBatchSize] = useState(3);
   const [rounding, setRounding] = useState<RoundingMode>('nearest');
   const [settings, setSettings] = useState<Settings>();
@@ -93,7 +92,6 @@ export function NewTransfer({ onCreated }: { onCreated: (jobId: string) => void 
         job: {
           source,
           destination: dst.id,
-          dryRun: !noSiteWrite && dryRun,
           writeMode: manual ? 'manual' : 'auto',
           rounding,
           conflictPolicy: 'keep',
@@ -183,26 +181,17 @@ export function NewTransfer({ onCreated }: { onCreated: (jobId: string) => void 
             {t(toFile ? 'new.importOnly' : 'new.manualOnly', { platform: dst?.displayName ?? '' })}
           </p>
         ) : (
-          <>
-            <label class="check">
-              <input type="checkbox" checked={dryRun} onChange={(e) => setDryRun((e.target as HTMLInputElement).checked)} />
-              <span>
-                <strong>{t('new.dryRun')}</strong>
-                <br />
-                <span class="muted small">{t('new.dryRunHelp')}</span>
-              </span>
-            </label>
-            <label class="field">
-              {t('new.batchSize')}
-              <input
-                type="number"
-                min={1}
-                max={50}
-                value={testBatchSize}
-                onChange={(e) => setTestBatchSize(Math.max(1, Number((e.target as HTMLInputElement).value) || 1))}
-              />
-            </label>
-          </>
+          <label class="field">
+            {t('new.batchSize')}
+            <input
+              type="number"
+              min={1}
+              max={50}
+              value={testBatchSize}
+              onChange={(e) => setTestBatchSize(Math.max(1, Number((e.target as HTMLInputElement).value) || 1))}
+            />
+            <span class="muted small">{t('new.batchSizeHelp')}</span>
+          </label>
         )}
         <label class="field">
           {t('new.rounding')}

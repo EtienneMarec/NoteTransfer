@@ -63,7 +63,7 @@ describe('textes des adaptateurs', () => {
 });
 
 describe('exports traduits', () => {
-  const job = { source: 'allocine', destination: 'senscritique', dryRun: true } as TransferJob;
+  const job = { source: 'allocine', destination: 'senscritique' } as TransferJob;
   const rows = [
     {
       rowId: 'a',
@@ -73,18 +73,18 @@ describe('exports traduits', () => {
       status: 'done',
       conversion: { value: 7, raw: 7, exact: true },
       match: { confidence: 'sure', reason: raw('x'), candidates: [], confirmedByUser: false, ref: { platform: 'senscritique', id: '1' } },
-      outcome: { at: '2026-01-01T00:00:00.000Z', message: msg('outcome.simulated'), simulated: true },
+      outcome: { at: '2026-01-01T00:00:00.000Z', message: msg('outcome.savedVerified'), verified: true },
     },
   ] as unknown as JobRow[];
 
   it('produit le rapport en anglais', () => {
     const [header, line] = buildReport(job, rows, new Date(0), 'en').csv.split('\r\n');
-    expect(header).toBe('title,year,source_rating,converted_rating,conversion,existing_rating,match,confidence,result,reason,simulated');
-    expect(line).toBe('Film,2000,3.5/5,7,,,1,sure,done,dry run: nothing written,yes');
+    expect(header).toBe('title,year,source_rating,converted_rating,conversion,existing_rating,match,confidence,result,reason');
+    expect(line).toBe('Film,2000,3.5/5,7,,,1,sure,done,saved and verified');
   });
 
   it('retraduit le même transfert en français', () => {
-    expect(buildReport(job, rows, new Date(0), 'fr').csv.split('\r\n')[1]).toBe('Film,2000,"3,5/5",7,,,1,sûr,réussi,simulation : aucune écriture,oui');
+    expect(buildReport(job, rows, new Date(0), 'fr').csv.split('\r\n')[1]).toBe('Film,2000,"3,5/5",7,,,1,sûr,réussi,enregistrée et vérifiée');
   });
 
   it('adapte les colonnes de la sauvegarde', () => {

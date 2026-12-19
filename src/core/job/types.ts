@@ -24,7 +24,11 @@ export interface TransferJob {
   updatedAt: string;
   source: PlatformId;
   destination: PlatformId;
-  dryRun: boolean;
+  /**
+   * Hérité : transferts « simulation » créés avant la version publique. Le mode a été retiré,
+   * mais un tel job ne doit jamais écrire s'il est repris.
+   */
+  dryRun?: boolean;
   /** `manual` : aucune requête vers la destination, l'utilisateur note lui-même. */
   writeMode?: 'auto' | 'manual';
   phase: JobPhase;

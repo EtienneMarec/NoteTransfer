@@ -45,7 +45,7 @@ beforeEach(async () => {
 });
 
 async function prepare(source: typeof imdb, entries: Parameters<typeof importEntries>[2]) {
-  const job = newJob({ source: source.id, destination: 'letterboxd', dryRun: false, rounding: 'nearest', conflictPolicy: 'keep', testBatchSize: 3 });
+  const job = newJob({ source: source.id, destination: 'letterboxd', rounding: 'nearest', conflictPolicy: 'keep', testBatchSize: 3 });
   await store.putJob(job);
   await importEntries(store, job, entries);
   const deps = { store, source, destination: letterboxd, sourceCtx: ctx, destinationCtx: ctx };
@@ -79,7 +79,7 @@ describe('IMDb (fichier) → Letterboxd (fichier)', () => {
 
 describe('AlloCiné → IMDb « à la main »', () => {
   async function prepareManual() {
-    const job = newJob({ source: 'allocine', destination: 'imdb', dryRun: false, writeMode: 'manual', rounding: 'nearest', conflictPolicy: 'keep', testBatchSize: 3 });
+    const job = newJob({ source: 'allocine', destination: 'imdb', writeMode: 'manual', rounding: 'nearest', conflictPolicy: 'keep', testBatchSize: 3 });
     await store.putJob(job);
     await importEntries(store, job, [page1, page2].flatMap((p) => parseMoviesRated(p.data as MoviesRatedResponse, '').items));
     // ctx lève une erreur à toute requête : le mode manuel ne doit rien envoyer à IMDb.
@@ -126,7 +126,7 @@ describe('AlloCiné → IMDb « à la main »', () => {
 
 describe('IMDb → AlloCiné « à la main »', () => {
   it('prépare la liste sans aucune requête vers AlloCiné', async () => {
-    const job = newJob({ source: 'imdb', destination: 'allocine', dryRun: false, writeMode: 'manual', rounding: 'nearest', conflictPolicy: 'keep', testBatchSize: 3 });
+    const job = newJob({ source: 'imdb', destination: 'allocine', writeMode: 'manual', rounding: 'nearest', conflictPolicy: 'keep', testBatchSize: 3 });
     await store.putJob(job);
     await importEntries(store, job, parseImdbRatings(imdbRealCsv, ''));
     const deps = { store, source: imdb, destination: allocine, sourceCtx: ctx, destinationCtx: ctx };

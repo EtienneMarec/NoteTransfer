@@ -48,6 +48,7 @@ export async function runWriteStep(jobId: string, deps: RunnerDeps): Promise<Ste
   const finish = (status: JobRow['status'], message: Msg, extra: Partial<NonNullable<JobRow['outcome']>> = {}) =>
     store.putRows([{ ...row, status, outcome: { at: now(), message, ...extra } }]);
 
+  // Job « simulation » hérité d'une version antérieure : on le termine sans rien écrire.
   if (job.dryRun) {
     await finish('done', msg('outcome.simulated'), { simulated: true });
     return 'progressed';

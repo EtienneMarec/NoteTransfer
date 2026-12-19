@@ -174,7 +174,7 @@ export function JobView({ jobId, onClosed }: { jobId: string; onClosed: () => vo
             </div>
             <div>
               <strong>{summary.done}</strong>
-              <span class="muted small">{t(job.dryRun ? 'stats.simulated' : 'stats.done')}</span>
+              <span class="muted small">{t('stats.done')}</span>
             </div>
             <div>
               <strong>{summary.failed}</strong>
@@ -254,19 +254,19 @@ export function JobView({ jobId, onClosed }: { jobId: string; onClosed: () => vo
                 {job.backupSavedAt ? (
                   <span class="badge done">{t('job.backupSaved')}</span>
                 ) : (
-                  <span class="muted small">{t(job.dryRun ? 'job.backupHintDry' : 'job.backupHintReal', { platform: dst.displayName })}</span>
+                  <span class="muted small">{t('job.backupHint', { platform: dst.displayName })}</span>
                 )}
               </li>
               <li>
                 <button
                   class="primary"
-                  disabled={!toWrite.length || (!job.dryRun && !job.backupSavedAt)}
+                  disabled={!toWrite.length || !job.backupSavedAt}
                   onClick={() =>
-                    (job.dryRun || confirm(t('job.confirmWrite', { count: Math.min(job.testBatchSize, toWrite.length), platform: dst.displayName }))) &&
+                    confirm(t('job.confirmWrite', { count: Math.min(job.testBatchSize, toWrite.length), platform: dst.displayName })) &&
                     act(send({ type: 'startWriting', jobId }))
                   }
                 >
-                  {t(job.dryRun ? 'job.simulateBatch' : 'job.writeBatch', { count: Math.min(job.testBatchSize, toWrite.length) })}
+                  {t('job.writeBatch', { count: Math.min(job.testBatchSize, toWrite.length) })}
                 </button>
               </li>
             </ol>
@@ -275,11 +275,11 @@ export function JobView({ jobId, onClosed }: { jobId: string; onClosed: () => vo
 
         {job.phase === 'awaiting_confirmation' && (
           <div class="notice ok">
-            <p>{t(job.dryRun ? 'job.batchDone' : 'job.batchDoneReal', { platform: dst.displayName })}</p>
+            <p>{t('job.batchDone', { platform: dst.displayName })}</p>
             <button
               class="primary"
               onClick={() =>
-                (job.dryRun || confirm(t('job.confirmRest', { count: toWrite.length - finished, platform: dst.displayName }))) &&
+                confirm(t('job.confirmRest', { count: toWrite.length - finished, platform: dst.displayName })) &&
                 act(send({ type: 'confirmTestBatch', jobId }))
               }
             >

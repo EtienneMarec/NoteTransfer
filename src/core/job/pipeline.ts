@@ -22,7 +22,7 @@ export type PipelineOutcome = 'progressed' | 'idle' | 'paused';
 const stamp = (deps: PipelineDeps) => (deps.now ?? (() => new Date()))().toISOString();
 
 export function newJob(
-  init: Pick<TransferJob, 'source' | 'destination' | 'dryRun' | 'rounding' | 'conflictPolicy' | 'testBatchSize'> &
+  init: Pick<TransferJob, 'source' | 'destination' | 'rounding' | 'conflictPolicy' | 'testBatchSize'> &
     Partial<Pick<TransferJob, 'writeMode'>>,
   now = new Date(),
 ): TransferJob {

@@ -55,11 +55,10 @@ export interface ReportSummary {
   skipped: number;
   failed: number;
   pending: number;
-  simulated: boolean;
 }
 
 export function summarize(job: TransferJob, rows: JobRow[]): ReportSummary {
-  const s: ReportSummary = { done: 0, skipped: 0, failed: 0, pending: 0, simulated: job.dryRun };
+  const s: ReportSummary = { done: 0, skipped: 0, failed: 0, pending: 0 };
   for (const r of rows) {
     if (!r.selected || !isWriteAction(r.action)) s.skipped++;
     else if (r.status === 'done') s.done++;
@@ -78,8 +77,8 @@ export function reasonOf(r: JobRow): Msg | undefined {
 }
 
 const REPORT_HEADERS: Record<Lang, string[]> = {
-  fr: ['titre', 'annee', 'note_source', 'note_convertie', 'conversion', 'note_existante', 'correspondance', 'confiance', 'resultat', 'raison', 'simule'],
-  en: ['title', 'year', 'source_rating', 'converted_rating', 'conversion', 'existing_rating', 'match', 'confidence', 'result', 'reason', 'simulated'],
+  fr: ['titre', 'annee', 'note_source', 'note_convertie', 'conversion', 'note_existante', 'correspondance', 'confiance', 'resultat', 'raison'],
+  en: ['title', 'year', 'source_rating', 'converted_rating', 'conversion', 'existing_rating', 'match', 'confidence', 'result', 'reason'],
 };
 
 export function buildReport(job: TransferJob, rows: JobRow[], now = new Date(), lang: Lang = 'fr'): BackupFiles {
@@ -101,12 +100,11 @@ export function buildReport(job: TransferJob, rows: JobRow[], now = new Date(), 
       r.match ? render(msg(`confidence.${r.match.confidence}`), lang) : '',
       render(statusMsg(status), lang),
       render(reasonOf(r), lang),
-      r.outcome?.simulated ? (lang === 'fr' ? 'oui' : 'yes') : '',
     ];
     return Object.fromEntries(header.map((h, i) => [h, values[i]])) as Record<string, string | number | undefined>;
   });
   const json = JSON.stringify(
-    { kind: 'notes-transfert-report', generatedAt: now.toISOString(), job: { source: job.source, destination: job.destination, dryRun: job.dryRun }, summary: summarize(job, rows), rows: lines },
+    { kind: 'notes-transfert-report', generatedAt: now.toISOString(), job: { source: job.source, destination: job.destination }, summary: summarize(job, rows), rows: lines },
     null,
     2,
   );

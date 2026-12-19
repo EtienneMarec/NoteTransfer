@@ -16,7 +16,7 @@ export type Request =
   | { type: 'checkSessions'; platforms: PlatformId[] }
   | {
       type: 'createJob';
-      job: Pick<TransferJob, 'source' | 'destination' | 'dryRun' | 'rounding' | 'conflictPolicy' | 'testBatchSize' | 'writeMode'>;
+      job: Pick<TransferJob, 'source' | 'destination' | 'rounding' | 'conflictPolicy' | 'testBatchSize' | 'writeMode'>;
       /** Source par fichier : entrées déjà lues dans la page de l'application. */
       entries?: PivotEntry[];
     }
