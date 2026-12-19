@@ -6,7 +6,7 @@ Open-source browser extension (Manifest V3, Chrome and Firefox) that transfers y
 - **No password** is ever requested or stored. Session cookies and tokens are never read by the extension, exported or logged.
 - **Nothing uncertain is written without your approval**, and an existing rating is never overwritten by default.
 
-> **Status: version 1.0.** The AlloCiné → SensCritique flow is complete and was tested in Firefox on real accounts: a full dry run, then a first real write, verified on the site. IMDb → AlloCiné was also tested in Firefox on test accounts. Not yet tested in Chrome, nor on a real transfer of many films. See [docs/verification.md](docs/verification.md).
+> **Status: version 1.0.** The AlloCiné → SensCritique flow is complete and was tested in Firefox on real accounts: a full dry run, then a first real write, verified on the site. IMDb → AlloCiné was also tested in Firefox on test accounts. The extension also loads in Chrome, but no transfer has been run there yet, nor a real transfer of many films. See [docs/verification.md](docs/verification.md).
 >
 > The interface is available in English and French. It follows your browser's language by default; change it with the selector at the top of the app. Files, reports and past transfers follow the chosen language too.
 

@@ -77,7 +77,7 @@ Transfert réel lancé par l'utilisateur dans Firefox : une seule ligne en confl
 | Catalogues du moteur et de l'interface : chaque texte dans les deux langues, mêmes paramètres ; textes des adaptateurs fournis en deux langues | 🧪 tests |
 | Rapport et sauvegarde CSV en anglais et en français pour un même transfert | 🧪 tests |
 | Page compilée, avec un faux service d'arrière-plan et de fausses données, dans le navigateur intégré : bascule FR/EN, retraduction d'un transfert existant, ancien message stocké en texte conservé, choix gardé après rechargement, aucune erreur console | 🧪 page réelle, extension non chargée |
-| Extension chargée dans Firefox avec le sélecteur de langue | ⏳ |
+| Extension chargée dans Firefox avec le sélecteur de langue | ✅ utilisateur (2026-12-19) |
 | Description du manifeste selon la langue du navigateur (`_locales`) | ✅ compile, ⏳ affichage non vérifié |
 
 Les messages d'erreur renvoyés tels quels par un site restent dans la langue du site.
@@ -86,7 +86,7 @@ Les messages d'erreur renvoyés tels quels par un site restent dans la langue du
 
 | Point | Pourquoi |
 |---|---|
-| Extension chargée dans Chrome | L'utilisateur n'a que Firefox |
+| Transfert lancé dans Chrome | L'extension s'y charge (vérifié par l'utilisateur le 2026-12-19), mais aucun parcours n'y a été fait |
 | Transfert réel de plusieurs films, lot de test puis « Continuer » | Une seule écriture faite |
 | Création d'une note sur un film jamais noté (action `create`) | Le test était un écrasement |
 | Comportement après expiration du jeton SensCritique | Non provoqué |
@@ -159,7 +159,7 @@ Aucun export réel n'avait été fourni, car l'utilisateur n'avait de compte ni 
 | Adaptateur SensCritique sur fixtures réelles (écriture : réponse construite) | 7 | 🧪 |
 | Pipeline lecture → correspondance → aperçu → simulation → rapport, sauvegarde | 8 | 🧪 |
 | Pont de site : injection de l'en-tête depuis le cookie | 3 | 🧪 |
-| Build Chrome MV3 et Firefox MV3 | — | ✅ compile, ⏳ non chargé dans un navigateur |
+| Build Chrome MV3 et Firefox MV3 | — | ✅ compile, ✅ chargé dans Firefox et dans Chrome |
 
 ## À vérifier avec un compte connecté
 
