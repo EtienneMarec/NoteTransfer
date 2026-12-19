@@ -18,11 +18,11 @@ const isWriteRow = (r: JobRow) => r.selected && isWriteAction(r.action);
 const isFinished = (r: JobRow) => r.status === 'done' || r.status === 'failed' || r.status === 'skipped';
 
 /**
- * Traite au plus une ligne et enregistre l'état avant et après chaque écriture.
- * Le service worker peut être suspendu entre deux appels : tout l'état utile est dans le store.
+ * Processes at most one row and saves the state before and after each write.
+ * The service worker may be suspended between two calls: all useful state is in the store.
  *
- * Idempotence : une ligne restée `in_flight` (interruption pendant l'écriture) n'est
- * jamais renvoyée à l'aveugle. On relit d'abord la note de destination.
+ * Idempotence: a row left `in_flight` (interrupted during the write) is never sent
+ * again blindly. The destination rating is read first.
  */
 export async function runWriteStep(jobId: string, deps: RunnerDeps): Promise<StepOutcome> {
   const { store, destination, ctx } = deps;
@@ -48,7 +48,7 @@ export async function runWriteStep(jobId: string, deps: RunnerDeps): Promise<Ste
   const finish = (status: JobRow['status'], message: Msg, extra: Partial<NonNullable<JobRow['outcome']>> = {}) =>
     store.putRows([{ ...row, status, outcome: { at: now(), message, ...extra } }]);
 
-  // Job « simulation » hérité d'une version antérieure : on le termine sans rien écrire.
+  // Legacy dry-run job from an older version: finish it without writing anything.
   if (job.dryRun) {
     await finish('done', msg('outcome.simulated'), { simulated: true });
     return 'progressed';
@@ -70,7 +70,7 @@ export async function runWriteStep(jobId: string, deps: RunnerDeps): Promise<Ste
       await finish('done', msg(resumed ? 'outcome.verifiedOnResume' : 'outcome.alreadyPresent'), { verified: true });
       return 'progressed';
     }
-    // La destination a changé depuis l'aperçu : on ne prend pas de décision à la place de l'utilisateur.
+    // The destination changed since the preview: do not decide for the user.
     if (!resumed && current !== undefined && (current?.value ?? null) !== (row.existing?.value ?? null)) {
       await finish('skipped', msg('outcome.changedSincePreview'));
       return 'progressed';
@@ -107,13 +107,13 @@ export async function runWriteStep(jobId: string, deps: RunnerDeps): Promise<Ste
   } catch (e) {
     if (isAbortError(e) || ctx.signal.aborted) throw e;
     if (e instanceof PauseError) {
-      // La ligne garde son statut : si elle était `in_flight`, elle sera vérifiée à la reprise.
+      // The row keeps its status: if it was `in_flight`, it is checked on resume.
       await saveJob({ phase: 'paused', pause: pauseInfo(e, now(), 'running') });
       return 'paused';
     }
     const latest = (await store.getRow(jobId, row.rowId)) ?? row;
     const message = errorMsg(e);
-    // L'erreur a pu survenir après que le site a enregistré la note : on vérifie avant de conclure.
+    // The error may have happened after the site saved the rating: check before concluding.
     if (sent && destination.getExistingRating) {
       const after = await destination.getExistingRating(ctx, ref).catch(() => undefined);
       if (after?.value === target) {
@@ -128,7 +128,7 @@ export async function runWriteStep(jobId: string, deps: RunnerDeps): Promise<Ste
   }
 }
 
-/** Enchaîne les étapes jusqu'à une pause, la fin du lot de test, la fin du job ou l'annulation. */
+/** Runs steps until a pause, the end of the test batch, the end of the job or a cancellation. */
 export async function runUntilStopped(jobId: string, deps: RunnerDeps): Promise<StepOutcome> {
   for (;;) {
     const outcome = await runWriteStep(jobId, deps);
@@ -147,7 +147,7 @@ async function transition(store: JobStore, jobId: string, from: TransferJob['pha
   return true;
 }
 
-/** Refuse de démarrer un transfert réel tant que la sauvegarde n'a pas été exportée. */
+/** Refuses to start writing until the backup has been exported. */
 export async function startWriting(store: JobStore, jobId: string): Promise<boolean> {
   const job = await store.getJob(jobId);
   if (!job || (!job.dryRun && !job.backupSavedAt)) return false;

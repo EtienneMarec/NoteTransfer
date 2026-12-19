@@ -48,7 +48,7 @@ export function parseImdbUrl(url: string): PlatformRef | null {
   }
 }
 
-/** Lien du mode « à la main » : fiche exacte si l'ID est connu, sinon recherche de films. */
+/** Manual-mode link: the exact title page when the ID is known, otherwise a film search. */
 export function manualLink(work: PivotWork): { url: string; exact: boolean } {
   if (work.externalIds.imdb) return { url: titleUrl(work.externalIds.imdb), exact: true };
   const q = [work.originalTitle ?? work.title, work.year].filter(Boolean).join(' ');

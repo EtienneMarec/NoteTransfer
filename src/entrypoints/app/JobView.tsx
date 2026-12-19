@@ -47,7 +47,7 @@ export function JobView({ jobId, onClosed }: { jobId: string; onClosed: () => vo
     p.then(refresh, (e: unknown) => setError(errorMsg(e)));
   };
 
-  /** Export actuel de la destination, pour retrouver les notes déjà présentes (fichier ou « à la main »). */
+  /** The destination's current export, to find ratings already there (file or manual). */
   const existingExport = (why: UiKey) =>
     dst.parseExport && (
       <div class={`notice ${job.destinationExportAppliedAt ? 'ok' : 'warn'}`}>

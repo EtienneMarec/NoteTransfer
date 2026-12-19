@@ -48,7 +48,7 @@ async function details(ctx: AdapterContext, ids: number[]): Promise<Candidate[]>
   return ids.map((_, i) => data[`p${i}`]).filter((p): p is ScProduct => !!p).map(candidateFromProduct);
 }
 
-/** Élimine tôt les candidats manifestement hors sujet, pour limiter les requêtes de détails. */
+/** Drops clearly unrelated candidates early, to limit detail requests. */
 function plausible(q: WorkQuery, c: Candidate): number {
   const titles = [q.title, q.originalTitle].filter((t): t is string => !!t);
   const sim = Math.max(...titles.flatMap((t) => [titleSimilarity(t, c.work.title), titleSimilarity(t, c.work.originalTitle ?? '')]));
@@ -103,7 +103,7 @@ export const senscritique: PlatformAdapter = {
     const fetchedAt = new Date().toISOString();
     const next = offset + col.products.length;
     return {
-      // La collection contient aussi des films sans note (vus, envies) : on ne garde que les notés.
+      // The collection also holds unrated films (seen, wish list): keep only rated ones.
       items: col.products.map((p) => entryFromCollection(p, fetchedAt)).filter((e) => e.rating),
       nextCursor: col.products.length > 0 && next < col.total ? String(next) : null,
       total: col.total,

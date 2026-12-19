@@ -1,4 +1,4 @@
-/** Lecteur CSV RFC 4180 : guillemets, guillemets doublés, retours à la ligne dans un champ, BOM, CRLF. */
+/** RFC 4180 CSV reader: quotes, doubled quotes, line breaks inside a field, BOM, CRLF. */
 export function parseCsv(text: string, delimiter = ','): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
@@ -36,8 +36,8 @@ export function parseCsv(text: string, delimiter = ','): string[][] {
 }
 
 /**
- * Lignes indexées par nom de colonne. Les noms sont normalisés (casse, espaces, ponctuation)
- * pour tolérer les variantes d'en-têtes : « Your Rating », « your rating », « YourRating ».
+ * Rows keyed by column name. Names are normalized (case, spaces, punctuation)
+ * to accept header variants: "Your Rating", "your rating", "YourRating".
  */
 export function csvRecords(text: string): { columns: string[]; records: Array<Record<string, string>> } {
   const [header, ...lines] = parseCsv(text);
@@ -51,7 +51,7 @@ export function csvRecords(text: string): { columns: string[]; records: Array<Re
 
 export const columnKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-/** Première colonne présente parmi plusieurs noms possibles. */
+/** First column present among several possible names. */
 export function pick(record: Record<string, string>, ...names: string[]): string | undefined {
   for (const n of names) {
     const v = record[columnKey(n)];

@@ -1,5 +1,5 @@
-﻿// Génère les icônes PNG de l'extension (public/icon/<taille>.png), sans dépendance :
-// carré arrondi bleu, étoile blanche et petite flèche de transfert. Lancer : node scripts/make-icons.mjs
+﻿// Generates the extension's PNG icons (public/icon/<size>.png), with no dependency:
+// blue rounded square, white star and a small transfer arrow. Run: node scripts/make-icons.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
@@ -28,7 +28,7 @@ function png(size, rgba) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(size, 0);
   ihdr.writeUInt32BE(size, 4);
-  ihdr[8] = 8; // profondeur
+  ihdr[8] = 8; // bit depth
   ihdr[9] = 6; // RGBA
   const raw = Buffer.alloc((size * 4 + 1) * size);
   for (let y = 0; y < size; y++) {
@@ -43,7 +43,7 @@ function png(size, rgba) {
   ]);
 }
 
-// Formes en coordonnées normalisées [0, 1].
+// Shapes in normalized coordinates [0, 1].
 const insideRoundedSquare = (x, y, r = 0.22) => {
   const dx = Math.max(Math.abs(x - 0.5) - (0.5 - r), 0);
   const dy = Math.max(Math.abs(y - 0.5) - (0.5 - r), 0);
@@ -65,14 +65,14 @@ const star = Array.from({ length: 10 }, (_, i) => {
   const r = i % 2 ? 0.15 : 0.33;
   return [0.5 + r * Math.cos(a), 0.47 + r * Math.sin(a)];
 });
-// Flèche → sous l'étoile.
+// Arrow → below the star.
 const arrow = [
   [0.3, 0.79], [0.6, 0.79], [0.6, 0.74], [0.72, 0.83], [0.6, 0.92], [0.6, 0.87], [0.3, 0.87],
 ];
 
 mkdirSync('public/icon', { recursive: true });
 for (const size of SIZES) {
-  const ss = 4; // suréchantillonnage pour l'anticrénelage
+  const ss = 4; // supersampling for anti-aliasing
   const rgba = Buffer.alloc(size * size * 4);
   for (let py = 0; py < size; py++) {
     for (let px = 0; px < size; px++) {
@@ -96,4 +96,4 @@ for (const size of SIZES) {
   }
   writeFileSync(`public/icon/${size}.png`, png(size, rgba));
 }
-console.log('icônes générées :', SIZES.join(', '));
+console.log('icons generated:', SIZES.join(', '));

@@ -6,14 +6,14 @@ import { HOST_PERMISSIONS } from '../../core/permissions';
 import type { PivotEntry, PivotWork } from '../../core/pivot';
 import { SCALES } from '../../core/scales';
 
-/** L'importeur refuse les fichiers de plus de 1 Mo : on découpe un peu avant. */
+/** The importer rejects files over 1 MB: split a little before that. */
 export const MAX_IMPORT_BYTES = 950_000;
-/** Limite affichée sur letterboxd.com/import (vérifiée le 2026-11-03) : 1 900 titres par fichier. */
+/** Limit shown on letterboxd.com/import (checked on 2026-11-03): 1,900 titles per file. */
 export const MAX_IMPORT_ROWS = 1_900;
 
-// ---- Lecture : export officiel (ZIP ou ratings.csv) -------------------------------------
-// Colonnes vérifiées sur un export réel (2026-11-03) : Date, Name, Year, Letterboxd URI, Rating.
-// « Name » est le titre affiché par Letterboxd (souvent anglais : « Breathless » pour « À bout de souffle »).
+// ---- Reading: official export (ZIP or ratings.csv) ---------------------------------------
+// Columns checked on a real export (2026-11-03): Date, Name, Year, Letterboxd URI, Rating.
+// "Name" is the title shown by Letterboxd (often English: "Breathless" for "À bout de souffle").
 
 export function parseLetterboxdRatings(text: string, fetchedAt: string): PivotEntry[] {
   const { columns, records } = csvRecords(text);
@@ -53,9 +53,9 @@ async function exportText(file: { name: string; bytes: Uint8Array }): Promise<st
   return text;
 }
 
-// ---- Écriture : fichier pour l'importeur officiel --------------------------------------
-// Format documenté sur https://letterboxd.com/about/importing-data/ : virgule sans espace,
-// guillemets échappés par une barre oblique inverse.
+// ---- Writing: file for the official importer ----------------------------------------------
+// Format documented at https://letterboxd.com/about/importing-data/: comma without spaces,
+// quotes escaped with a backslash.
 
 function cell(v: string | number | undefined): string {
   if (v === undefined || v === '') return '';
@@ -71,7 +71,7 @@ export function buildLetterboxdImport(rows: Array<{ work: PivotWork; value: numb
     [
       ...(withImdb ? [cell(w.externalIds.imdb)] : []),
       ...(withTmdb ? [cell(w.externalIds.tmdb)] : []),
-      // Letterboxd affiche surtout les titres originaux : c'est le meilleur indice pour son rapprochement.
+      // Letterboxd mostly shows original titles: the best clue for its matching.
       cell(w.originalTitle ?? w.title),
       cell(w.year),
       cell(w.directors?.join(', ')),

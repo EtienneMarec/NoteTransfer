@@ -24,7 +24,7 @@ function App() {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  // Clé à part des réglages : un écran qui enregistre ses réglages ne peut pas écraser la langue.
+  // Key kept apart from the settings: a screen saving its settings cannot overwrite the language.
   function changeLang(next: Lang) {
     setLang(next);
     void browser.storage.local.set({ language: next });
@@ -49,7 +49,7 @@ function Shell({ onLangChange, onDeleted }: { onLangChange: (lang: Lang) => void
   async function deleteAll() {
     if (!confirm(t('app.deleteAllConfirm'))) return;
     await send({ type: 'deleteAll' });
-    // « Tout supprimer » efface aussi la langue choisie : on revient à celle du navigateur, sans la réenregistrer.
+    // "Delete everything" also clears the chosen language: go back to the browser's, without saving it again.
     onDeleted();
     setCurrent(null);
     setJobs([]);

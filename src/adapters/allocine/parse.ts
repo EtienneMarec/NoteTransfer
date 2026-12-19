@@ -4,7 +4,7 @@ import { isoDurationToMinutes } from '../../core/graphql';
 import type { PivotEntry, PivotWork, PlatformRef } from '../../core/pivot';
 import { SCALES } from '../../core/scales';
 
-/** Champs d'un film, communs à la liste des notes, à la recherche et à la fiche. */
+/** Film fields shared by the ratings list, the search and the title page. */
 export interface AcMovie {
   __typename: string;
   internalId?: number;
@@ -42,7 +42,7 @@ export interface SearchResponse {
 
 export const filmUrl = (id: number | string) => `https://www.allocine.fr/film/fichefilm_gen_cfilm=${id}.html`;
 
-/** Identifiant GraphQL (style Relay) d'un film : base64("Movie:<id>"). */
+/** A film's GraphQL ID (Relay style): base64("Movie:<id>"). */
 export const entityIdOf = (internalId: number | string) => btoa(`Movie:${internalId}`);
 
 export const refOf = (internalId: number | string): PlatformRef => ({
@@ -69,7 +69,7 @@ export function workOf(e: AcMovie): PivotWork | null {
   };
 }
 
-/** Convertit une page de réponse en entrées pivot. Les identifiants de nœud (qui contiennent l'ID utilisateur) sont ignorés. */
+/** Converts a response page into pivot entries. Node IDs (which contain the user ID) are ignored. */
 export function parseMoviesRated(data: MoviesRatedResponse, fetchedAt: string): Page<PivotEntry> {
   const conn = data.me?.user?.social.relatedEntities.moviesSeen;
   if (!conn) throw new LocalizedError(msg('err.noRatingList', { platform: 'AlloCiné' }));
@@ -98,9 +98,9 @@ export function parseSearch(data: SearchResponse): Candidate[] {
 }
 
 /**
- * Lien du mode « à la main » : fiche exacte si le film vient déjà d'AlloCiné, sinon la page de recherche
- * du site (vérifiée : /rechercher/movie/?q=…). La recherche porte sur le titre affiché, sans l'année,
- * qui perturberait les résultats ; AlloCiné indexe aussi les titres originaux.
+ * Manual-mode link: the exact title page when the film already comes from AlloCiné, otherwise the site's
+ * search page (checked: /rechercher/movie/?q=…). The search uses the displayed title without the year,
+ * which would skew the results; AlloCiné also indexes original titles.
  */
 export function manualLink(work: PivotWork): { url: string; exact: boolean } {
   const ref = work.refs.find((r) => r.platform === 'allocine');

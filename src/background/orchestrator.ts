@@ -29,15 +29,15 @@ import { fetchTransport, siteTransport, TabPool } from './site-bridge';
 const ALARM = 'notes-transfert-tick';
 const ACTIVE_PHASES: TransferJob['phase'][] = ['reading', 'matching', 'running'];
 
-// Aucun journal n'est conservé en version publiée : les erreurs utiles à l'utilisateur
-// sont dans l'état du transfert (pause, raison d'échec par ligne).
+// No log is kept in release builds: the errors useful to the user
+// are in the transfer state (pause, failure reason per row).
 const log = silentLogger;
 
 let storePromise: Promise<JobStore> | undefined;
 const getStore = () => (storePromise ??= openJobStore());
 const tabs = new TabPool();
 
-/** Toutes les mutations d'un job passent par ce verrou : une étape ou une action à la fois. */
+/** Every change to a job goes through this lock: one step or action at a time. */
 let chain: Promise<unknown> = Promise.resolve();
 function locked<T>(fn: () => Promise<T>): Promise<T> {
   const run = chain.then(fn, fn);
@@ -84,7 +84,7 @@ async function checkSession(id: PlatformId): Promise<SessionStatus> {
   }
 }
 
-/** Fait avancer un job jusqu'à une pause, une attente de l'utilisateur ou la fin. */
+/** Moves a job forward until a pause, a wait for the user, or the end. */
 async function drive(jobId: string): Promise<void> {
   if (driving) return;
   const abort = new AbortController();
@@ -117,7 +117,7 @@ async function drive(jobId: string): Promise<void> {
       });
       if (outcome !== 'progressed') {
         const job = await store.getJob(jobId);
-        if (job && ACTIVE_PHASES.includes(job.phase) && outcome === 'idle') continue; // changement de phase
+        if (job && ACTIVE_PHASES.includes(job.phase) && outcome === 'idle') continue; // phase changed
         return;
       }
     }
@@ -146,14 +146,14 @@ async function drive(jobId: string): Promise<void> {
   }
 }
 
-/** Reprend un job actif après une suspension du service worker. */
+/** Resumes an active job after the service worker was suspended. */
 export async function resumeActive(): Promise<void> {
   const store = await getStore();
   const active = (await store.listJobs()).find((j) => ACTIVE_PHASES.includes(j.phase));
   if (active) void drive(active.id);
 }
 
-/** Au démarrage du navigateur, on ne relance pas d'écritures sans l'utilisateur : on met en pause. */
+/** On browser startup, writes are not restarted without the user: the job is paused. */
 export async function pauseAfterBrowserRestart(): Promise<void> {
   const store = await getStore();
   for (const job of await store.listJobs()) {

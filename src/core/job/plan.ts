@@ -16,9 +16,9 @@ export interface RowPlan {
 }
 
 /**
- * Action prévue pour une ligne. Règles :
- * - rien d'incertain n'est sélectionné sans validation manuelle ;
- * - une note existante n'est jamais écrasée, sauf choix explicite.
+ * Planned action for a row. Rules:
+ * - nothing uncertain is selected without manual approval;
+ * - an existing rating is never overwritten without an explicit choice.
  */
 export function planRow({ row, destinationScale, rounding, conflictPolicy }: PlanInput): RowPlan {
   const rating = row.entry.rating;

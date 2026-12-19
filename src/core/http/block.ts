@@ -15,8 +15,8 @@ function header(res: RawResponse, name: string): string | undefined {
 }
 
 /**
- * Reconnaît une page de vérification anti-robot à la place de la réponse attendue.
- * On ne cherche jamais à la contourner : le transfert se met en pause.
+ * Recognizes an anti-bot check page served instead of the expected response.
+ * It is never bypassed: the transfer pauses.
  */
 export function detectBlock(res: RawResponse, expectJson: boolean): BlockReason | null {
   if (header(res, 'cf-mitigated') === 'challenge') return 'challenge';
@@ -25,7 +25,7 @@ export function detectBlock(res: RawResponse, expectJson: boolean): BlockReason 
   const looksHtml = contentType.includes('text/html') || /^\s*<(!doctype|html)/i.test(res.body);
   if (!looksHtml) return null;
 
-  // Une réponse HTML là où on attend du JSON n'est jamais normale.
+  // An HTML response where JSON is expected is never normal.
   if (CAPTCHA_MARKERS.some((re) => re.test(res.body))) return 'captcha';
   if (CHALLENGE_MARKERS.some((re) => re.test(res.body))) return 'challenge';
   if (expectJson && (res.status === 403 || res.status === 503)) return 'forbidden';

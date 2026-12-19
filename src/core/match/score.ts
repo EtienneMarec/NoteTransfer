@@ -22,7 +22,7 @@ export interface ScoredCandidate {
 export interface MatchDecision {
   confidence: Confidence;
   best?: ScoredCandidate;
-  /** Tous les candidats retenus, du meilleur au moins bon (pour la correction manuelle). */
+  /** All kept candidates, best first (for manual correction). */
   ranked: ScoredCandidate[];
   reason: Msg;
 }
@@ -53,8 +53,8 @@ function bestTitle(q: WorkQuery, w: PivotWork): number {
 function yearSignal(a?: number, b?: number): number | undefined | null {
   if (a === undefined || b === undefined) return undefined;
   const gap = Math.abs(a - b);
-  if (gap > THRESHOLDS.maxYearGap) return null; // élimine le candidat
-  // ±1 an est fréquent (sortie française ≠ sortie originale) mais ne suffit pas seul pour « sûr ».
+  if (gap > THRESHOLDS.maxYearGap) return null; // rules the candidate out
+  // ±1 year is common (French release ≠ original release) but is not enough on its own for "sure".
   return gap === 0 ? 1 : gap === 1 ? 0.5 : 0.2;
 }
 
@@ -71,9 +71,9 @@ function runtimeSignal(a?: number, b?: number): number | undefined {
 }
 
 /**
- * Score de 0 à 1. Seuls les signaux connus des deux côtés comptent, et le score est
- * renormalisé sur leurs poids. Sans année, le score est plafonné sous le seuil « sûr ».
- * Renvoie null si le candidat est incompatible (ID externe différent, années trop éloignées).
+ * Score from 0 to 1. Only signals known on both sides count, and the score is
+ * renormalized over their weights. Without a year, the score is capped below the "sure" threshold.
+ * Returns null when the candidate is incompatible (different external ID, years too far apart).
  */
 export function scoreCandidate(q: WorkQuery, c: Candidate): ScoredCandidate | null {
   const w = c.work;
@@ -101,7 +101,7 @@ export function scoreCandidate(q: WorkQuery, c: Candidate): ScoredCandidate | nu
   }
   let score = sum / weights;
   if (year === undefined) score = Math.min(score, THRESHOLDS.sure - 0.01);
-  // Un titre très différent ne peut pas être rattrapé par l'année et la durée seules.
+  // A very different title cannot be made up for by year and runtime alone.
   if (title < 0.5) score = Math.min(score, title);
 
   const signals: SignalDetail = { title };

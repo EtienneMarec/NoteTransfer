@@ -1,12 +1,12 @@
 /**
- * Format pivot commun. Les adaptateurs lisent vers ce format et écrivent depuis lui :
- * il n'y a jamais de conversion directe entre deux plateformes.
+ * Shared pivot format. Adapters read into it and write from it:
+ * there is never a direct conversion between two platforms.
  */
 export const PIVOT_SCHEMA_VERSION = 1;
 
 export type PlatformId = 'allocine' | 'senscritique' | 'letterboxd' | 'imdb';
 
-/** V1 : 'movie' uniquement. Les autres valeurs réservent la place des séries. */
+/** Version 1: 'movie' only. The other values keep room for series. */
 export type WorkKind = 'movie' | 'series' | 'season' | 'episode';
 
 export interface RatingScale {
@@ -16,31 +16,31 @@ export interface RatingScale {
 }
 
 export interface PivotRating {
-  /** Valeur d'origine, jamais modifiée. */
+  /** Original value, never changed. */
   value: number;
-  /** Échelle d'origine. */
+  /** Original scale. */
   scale: RatingScale;
-  /** ISO 8601, si la plateforme la fournit. */
+  /** ISO 8601, when the platform provides it. */
   ratedAt?: string;
 }
 
 export interface ExternalIds {
   imdb?: string;
-  /** Accepté par l'importeur Letterboxd. */
+  /** Accepted by the Letterboxd importer. */
   tmdb?: number;
   eidr?: string;
 }
 
 export interface PlatformRef {
   platform: PlatformId;
-  /** Identifiant natif de la plateforme (ex. '12551' pour AlloCiné). */
+  /** The platform's native ID (e.g. '12551' on AlloCiné). */
   id: string;
   url?: string;
 }
 
 export interface PivotWork {
   kind: WorkKind;
-  /** Titre affiché par la plateforme (souvent le titre français). */
+  /** Title shown by the platform (often the French title). */
   title: string;
   originalTitle?: string;
   year?: number;
@@ -48,14 +48,14 @@ export interface PivotWork {
   runtimeMinutes?: number;
   externalIds: ExternalIds;
   refs: PlatformRef[];
-  /** Futur : saison → série, épisode → saison. */
+  /** Future: season → series, episode → season. */
   parent?: PlatformRef;
 }
 
 export interface PivotEntry {
   work: PivotWork;
   rating?: PivotRating;
-  // Champs prévus pour les versions suivantes, ignorés en V1.
+  // Fields planned for later versions, ignored in version 1.
   watchedDates?: string[];
   review?: { text: string; format: 'text' | 'html'; spoiler?: boolean };
   inWatchlist?: boolean;

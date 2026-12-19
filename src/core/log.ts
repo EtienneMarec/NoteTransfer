@@ -7,11 +7,11 @@ export interface Logger {
   error(msg: string, data?: unknown): void;
 }
 
-export const REDACTED = '[masqué]';
+export const REDACTED = '[redacted]';
 
-// Noms de clés dont la valeur ne doit jamais apparaître dans un log ou un export.
+// Key names whose value must never appear in a log or an export.
 const SENSITIVE_KEY = /authorization|cookie|token|secret|session|password|passwd|api[-_]?key|bearer/i;
-// Valeurs qui ressemblent à un secret, même sous une clé anodine.
+// Values that look like a secret, even under a harmless key.
 const SENSITIVE_VALUE = [/\bBearer\s+\S+/gi, /\beyJ[\w-]+\.[\w-]+\.[\w-]+/g];
 
 export function redact(value: unknown, depth = 0): unknown {
@@ -40,7 +40,7 @@ export interface LogRecord {
   data?: unknown;
 }
 
-/** Logger qui masque systématiquement les données sensibles avant de les transmettre. */
+/** Logger that always masks sensitive data before passing it on. */
 export function createLogger(sink: (record: LogRecord) => void, now = () => new Date()): Logger {
   const emit = (level: LogLevel) => (msg: string, data?: unknown) =>
     sink({ at: now().toISOString(), level, msg: redact(msg) as string, ...(data !== undefined && { data: redact(data) }) });

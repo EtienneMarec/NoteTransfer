@@ -1,5 +1,5 @@
-// Requêtes vérifiées sur le vrai site le 2026-11-03 (voir docs/platforms/senscritique.md).
-// Le serveur rejette toute requête contenant un champ inconnu : garder les sélections minimales.
+// Queries checked on the real site on 2026-11-03 (see docs/platforms/senscritique.md).
+// The server rejects any query with an unknown field: keep selections minimal.
 export const APOLLO_ENDPOINT = 'https://apollo.senscritique.com/';
 
 export const ME = /* GraphQL */ `
@@ -14,7 +14,7 @@ export const SEARCH = /* GraphQL */ `
   }
 `;
 
-/** Détails de plusieurs produits en une seule requête, via des alias p0, p1… */
+/** Details of several products in one query, through aliases p0, p1… */
 export function productDetails(count: number): string {
   const vars = Array.from({ length: count }, (_, i) => `$id${i}: Int!`).join(', ');
   const fields = Array.from(
@@ -51,5 +51,5 @@ export const COLLECTION = /* GraphQL */ `
 `;
 
 export const COLLECTION_PAGE_SIZE = 50;
-/** Nombre maximal de candidats dont on récupère les détails (réalisateur, durée). */
+/** Maximum number of candidates whose details (director, runtime) are fetched. */
 export const MAX_DETAILED_CANDIDATES = 5;

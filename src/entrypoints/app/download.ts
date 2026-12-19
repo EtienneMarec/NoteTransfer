@@ -1,4 +1,4 @@
-/** Propose un fichier à l'utilisateur, généré localement (aucun envoi réseau). */
+/** Offers the user a locally generated file (nothing is sent over the network). */
 export function download(name: string, content: string, mimeType: string) {
   const blob = new Blob([mimeType.startsWith('text/csv') ? '﻿' + content : content], { type: mimeType });
   const url = URL.createObjectURL(blob);

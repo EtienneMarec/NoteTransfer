@@ -5,7 +5,7 @@ import { errorMsg, type Msg } from '../../core/i18n';
 import type { JobRow, TransferJob } from '../../core/job/types';
 import { useI18n } from './i18n';
 
-/** Mode « à la main » : l'utilisateur ouvre chaque lien, note lui-même sur le site, puis coche la ligne. */
+/** Manual mode: the user opens each link, rates the film on the site, then ticks the row. */
 export function ManualChecklist({
   job,
   rows,

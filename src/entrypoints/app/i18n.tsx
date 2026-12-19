@@ -2,7 +2,7 @@ import { createContext } from 'preact';
 import { useContext } from 'preact/hooks';
 import { render as renderMsg, type Lang, type Localized, type Msg } from '../../core/i18n';
 
-/** Textes propres à l'interface. Les messages du moteur sont dans core/i18n.ts. */
+/** UI texts. The engine's messages are in core/i18n.ts. */
 const UI = {
   'app.newTransfer': { fr: 'Nouveau transfert', en: 'New transfer' },
   'app.transfers': { fr: 'Transferts', en: 'Transfers' },
@@ -201,11 +201,11 @@ export const uiEntry = (key: UiKey): Localized => UI[key];
 export interface I18n {
   lang: Lang;
   locale: string;
-  /** Texte de l'interface. */
+  /** UI text. */
   t(key: UiKey, params?: Record<string, string | number>): string;
-  /** Message du moteur (raison, résultat, erreur). */
+  /** Engine message (reason, outcome, error). */
   m(message: Msg | string | undefined): string;
-  /** Texte fourni en deux langues (consignes des adaptateurs). */
+  /** Text provided in both languages (adapter instructions). */
   l(text: Localized | undefined): string;
 }
 

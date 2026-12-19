@@ -1,8 +1,8 @@
 /**
- * Origines demandées par plateforme. Elles sont déclarées en `optional_host_permissions`
- * et demandées à l'exécution, uniquement quand l'utilisateur choisit la plateforme.
- * Letterboxd n'en a pas (fichiers). IMDb n'en a besoin que pour l'écriture automatique :
- * la lecture d'un export et le mode « à la main » n'envoient rien au site.
+ * Origins requested per platform. They are declared as `optional_host_permissions`
+ * and requested at runtime, only when the user picks the platform.
+ * Letterboxd has none (files). IMDb only needs them for automatic writing:
+ * reading an export and manual mode send nothing to the site.
  */
 export const HOST_PERMISSIONS = {
   allocine: ['https://www.allocine.fr/*', 'https://mon.allocine.fr/*', 'https://graph.allocine.fr/*'],

@@ -3,10 +3,10 @@ import type { SiteConfig } from '../core/adapter';
 import type { HttpRequest, RawResponse, Transport } from '../core/http/client';
 
 /**
- * Exécutée dans la page du site (monde MAIN), comme une requête du site lui-même.
- * Le jeton est lu dans le cookie et ajouté à l'en-tête ici : il n'est jamais renvoyé à l'extension.
- * Sans `auth` (IMDb), ce sont les cookies de session du site qui authentifient (`credentials: 'include'`).
- * Cette fonction est sérialisée par scripting.executeScript : elle ne doit rien capturer de l'extérieur.
+ * Runs in the site page (MAIN world), like a request from the site itself.
+ * The token is read from the cookie and added to the header here: it is never sent back to the extension.
+ * Without `auth` (IMDb), the site's session cookies authenticate (`credentials: 'include'`).
+ * This function is serialized by scripting.executeScript: it must not capture anything from outside.
  */
 export async function fetchFromPage(
   req: { url: string; method: string; headers: Record<string, string>; body: string | null },
@@ -37,7 +37,7 @@ export async function fetchFromPage(
 const matches = (url: string | undefined, patterns: string[]) =>
   !!url && patterns.some((p) => new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$').test(url));
 
-/** Onglets utilisés pour les requêtes ; ceux que l'extension a ouverts sont refermés à la fin. */
+/** Tabs used for requests; the ones the extension opened are closed at the end. */
 export class TabPool {
   private created = new Set<number>();
 
@@ -102,7 +102,7 @@ export function siteTransport(config: SiteConfig, pool: TabPool): Transport {
   };
 }
 
-/** Transport pour une plateforme à API officielle (aucune pour l'instant) : fetch direct depuis le background. */
+/** Transport for a platform with an official API (none yet): direct fetch from the background. */
 export const fetchTransport: Transport = async (req, signal) => {
   const res = await fetch(req.url, { method: req.method ?? 'GET', headers: req.headers ?? {}, body: req.body ?? null, signal });
   const headers: Record<string, string> = {};

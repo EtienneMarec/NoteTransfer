@@ -5,7 +5,7 @@ import { imdb } from './imdb';
 import { letterboxd } from './letterboxd';
 import { senscritique } from './senscritique';
 
-/** Ajouter une plateforme : écrire son adaptateur, l'ajouter ici et déclarer ses origines dans core/permissions.ts. */
+/** To add a platform: write its adapter, add it here and declare its origins in core/permissions.ts. */
 export const ADAPTERS: readonly PlatformAdapter[] = [allocine, senscritique, letterboxd, imdb];
 
 export function getAdapter(id: PlatformId): PlatformAdapter {
@@ -16,5 +16,5 @@ export function getAdapter(id: PlatformId): PlatformAdapter {
 
 export const sources = () => ADAPTERS.filter(canBeSource);
 
-/** Destinations possibles pour une source donnée (jamais la source elle-même). */
+/** Possible destinations for a given source (never the source itself). */
 export const destinationsFor = (source: PlatformId) => ADAPTERS.filter((a) => canBeDestination(a) && a.id !== source);

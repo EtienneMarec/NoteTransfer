@@ -6,7 +6,7 @@ import type { PivotEntry, PlatformId } from '../core/pivot';
 export interface Settings {
   minDelayMs: number;
   maxDelayMs: number;
-  /** Date d'acceptation de l'avertissement CGU, par plateforme. */
+  /** Date the terms-of-use warning was accepted, per platform. */
   termsAccepted: Partial<Record<PlatformId, string>>;
 }
 
@@ -17,7 +17,7 @@ export type Request =
   | {
       type: 'createJob';
       job: Pick<TransferJob, 'source' | 'destination' | 'rounding' | 'conflictPolicy' | 'testBatchSize' | 'writeMode'>;
-      /** Source par fichier : entrées déjà lues dans la page de l'application. */
+      /** File source: entries already read in the app page. */
       entries?: PivotEntry[];
     }
   | { type: 'setRowsSelected'; jobId: string; rowIds: string[]; selected: boolean }

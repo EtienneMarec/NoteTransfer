@@ -11,14 +11,14 @@ export interface Capabilities {
   write: WriteMethod | null;
   scale: RatingScale;
   kinds: WorkKind[];
-  /** IDs externes présents dans ce que renvoie readRatings / parseExport. */
+  /** External IDs present in what readRatings / parseExport return. */
   providesExternalIds: (keyof ExternalIds)[];
-  /** IDs externes que searchFilm (ou le fichier d'import) sait exploiter. */
+  /** External IDs that searchFilm (or the import file) can use. */
   lookupByExternalId: (keyof ExternalIds)[];
   requiresUserCredentials?: 'apiKey' | 'oauth';
-  /** Avertissement à accepter avant la première utilisation (ex. CGU AlloCiné). */
+  /** Warning to accept before first use (e.g. AlloCiné's terms of use). */
   termsWarning?: Localized;
-  /** Effets de bord d'une écriture, affichés dans l'aperçu. */
+  /** Side effects of a write, shown in the preview. */
   writeSideEffects?: Localized;
   notes?: Localized;
 }
@@ -54,34 +54,33 @@ export interface Candidate {
 export type WriteResult = { ok: true } | { ok: false; retryable: boolean; reason: Msg };
 
 /**
- * Pour les adaptateurs `site` : les requêtes sont exécutées depuis un onglet du site,
- * qui y ajoute lui-même l'en-tête d'authentification lu dans un cookie.
- * Le jeton ne quitte jamais l'onglet.
+ * For `site` adapters: requests run from a tab of the site, which adds the
+ * authentication header read from a cookie itself. The token never leaves the tab.
  */
 export interface SiteConfig {
-  /** Page ouverte en arrière-plan si aucun onglet du site n'est disponible. */
+  /** Page opened in the background when no tab of the site is available. */
   homeUrl: string;
-  /** Motifs d'URL des onglets utilisables (même origine que homeUrl). */
+  /** URL patterns of usable tabs (same origin as homeUrl). */
   tabPatterns: string[];
-  /** En-tête construit à partir d'un cookie lisible ; absent si les cookies du site suffisent. */
+  /** Header built from a readable cookie; absent when the site's cookies are enough. */
   auth?: { cookie: string; header: string; prefix: string };
-  /** `include` quand l'API est sur un autre domaine que la page et s'authentifie par cookies (IMDb). */
+  /** `include` when the API is on another domain than the page and authenticates with cookies (IMDb). */
   credentials?: 'same-origin' | 'include';
   loginUrl: string;
 }
 
 /**
- * Mode « à la main » : l'extension prépare la liste, l'utilisateur note lui-même sur le site.
- * Aucune requête n'est envoyée à la destination.
+ * Manual mode: the extension prepares the list and the user rates each film on the site.
+ * No request is sent to the destination.
  */
 export interface ManualWrite {
-  /** Lien vers la fiche si l'ID est connu, sinon vers une recherche sur le site. */
+  /** Link to the title page when the ID is known, otherwise to a search on the site. */
   linkFor(work: PivotWork): { url: string; exact: boolean };
   instructions: Localized;
 }
 
 export interface AdapterContext {
-  /** Client limité en débit ; pour un adaptateur `site`, son transport passe par un onglet du site. */
+  /** Rate-limited client; for a `site` adapter, its transport goes through a tab of the site. */
   http: HttpClient;
   settings: Readonly<Record<string, string | undefined>>;
   signal: AbortSignal;
@@ -98,27 +97,27 @@ export interface PlatformAdapter {
   id: PlatformId;
   displayName: string;
   capabilities: Capabilities;
-  /** Origines à demander via permissions.request() avant usage. */
+  /** Origins to request with permissions.request() before use. */
   hostPermissions: readonly string[];
   site?: SiteConfig;
   manualWrite?: ManualWrite;
 
   checkSession(ctx: AdapterContext): Promise<SessionStatus>;
 
-  /** Lecture paginée par curseur, pour reprendre après une suspension. */
+  /** Cursor-paginated reading, to resume after a suspension. */
   readRatings?(ctx: AdapterContext, cursor: string | null): Promise<Page<PivotEntry>>;
-  /** Lecture d'un fichier d'export officiel choisi par l'utilisateur. */
+  /** Reads an official export file chosen by the user. */
   parseExport?(file: { name: string; bytes: Uint8Array }): Promise<PivotEntry[]>;
-  /** Fichiers acceptés par le sélecteur (attribut `accept`). */
+  /** Files accepted by the file picker (`accept` attribute). */
   exportFileTypes?: string;
   exportInstructions?: Localized;
 
   searchFilm?(ctx: AdapterContext, query: WorkQuery): Promise<Candidate[]>;
-  /** Reconnaît une URL de fiche collée par l'utilisateur pour corriger une correspondance. */
+  /** Recognizes a title-page URL pasted by the user to fix a match. */
   parseUrl?(url: string): PlatformRef | null;
   getFilm?(ctx: AdapterContext, ref: PlatformRef): Promise<Candidate | null>;
   getExistingRating?(ctx: AdapterContext, ref: PlatformRef): Promise<PivotRating | null>;
-  /** `value` est déjà dans l'échelle de la plateforme. */
+  /** `value` is already in the platform's scale. */
   writeRating?(ctx: AdapterContext, ref: PlatformRef, value: number): Promise<WriteResult>;
 
   buildImportFiles?(rows: Array<{ work: PivotWork; value: number }>): ImportFile[];

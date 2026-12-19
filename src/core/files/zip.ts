@@ -1,6 +1,6 @@
 /**
- * Lecture minimale d'une archive ZIP (export Letterboxd) : répertoire central,
- * entrées « stockées » (0) ou « deflate » (8), décompressées avec DecompressionStream.
+ * Minimal ZIP reader (Letterboxd export): central directory,
+ * "stored" (0) or "deflate" (8) entries, decompressed with DecompressionStream.
  */
 export interface ZipEntry {
   name: string;
@@ -31,7 +31,7 @@ export function listZip(bytes: Uint8Array): ZipEntry[] {
   const entries: ZipEntry[] = [];
 
   for (let n = 0; n < count; n++) {
-    if (view.getUint32(p, true) !== CENTRAL_SIGNATURE) throw new Error('Répertoire ZIP corrompu');
+    if (view.getUint32(p, true) !== CENTRAL_SIGNATURE) throw new Error('Corrupt ZIP central directory');
     const method = view.getUint16(p + 10, true);
     const compressedSize = view.getUint32(p + 20, true);
     const nameLength = view.getUint16(p + 28, true);
@@ -44,7 +44,7 @@ export function listZip(bytes: Uint8Array): ZipEntry[] {
     entries.push({
       name,
       async read() {
-        if (view.getUint32(localOffset, true) !== LOCAL_SIGNATURE) throw new Error(`Entrée ZIP corrompue : ${name}`);
+        if (view.getUint32(localOffset, true) !== LOCAL_SIGNATURE) throw new Error(`Corrupt ZIP entry: ${name}`);
         const start = localOffset + 30 + view.getUint16(localOffset + 26, true) + view.getUint16(localOffset + 28, true);
         const data = bytes.subarray(start, start + compressedSize);
         if (method === 0) return data.slice();

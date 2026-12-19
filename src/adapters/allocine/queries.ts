@@ -1,6 +1,6 @@
-// Requêtes vérifiées sur le vrai site le 2026-11-03 (voir docs/platforms/allocine.md).
+// Queries checked on the real site on 2026-11-03 (see docs/platforms/allocine.md).
 export const GRAPH_ENDPOINT = 'https://graph.allocine.fr/v1/public';
-/** Interrogé par le site avant toute écriture ; renvoie {"socialApiMaintenance": false}. */
+/** Queried by the site before any write; returns {"socialApiMaintenance": false}. */
 export const MAINTENANCE_URL = 'https://mon.allocine.fr/_/maintenance/social';
 
 const MOVIE_FIELDS = /* GraphQL */ `
@@ -43,7 +43,7 @@ export const MOVIE = /* GraphQL */ `
   }
 `;
 
-/** Note et critique de l'utilisateur pour un film (vide si aucun avis). */
+/** The user's rating and review for a film (empty when there is none). */
 export const OPINION = /* GraphQL */ `
   query NotesTransfertOpinion($ids: [String]!) {
     me { user { social { entities(entity: $ids, action: [OPINION]) {
@@ -52,7 +52,7 @@ export const OPINION = /* GraphQL */ `
   }
 `;
 
-/** Crée ou remplace l'avis (vérifié : un second ajout remplace la note, sans doublon). */
+/** Creates or replaces the opinion (checked: a second add replaces the rating, no duplicate). */
 export const ADD_OPINION = /* GraphQL */ `
   mutation NotesTransfertRate($id: String!, $rating: Float) {
     addUserOpinion(input: { id_entity: $id, rating: $rating }) {
@@ -61,7 +61,7 @@ export const ADD_OPINION = /* GraphQL */ `
   }
 `;
 
-/** Taille de page utilisée par le site lui-même. */
+/** Page size used by the site itself. */
 export const PAGE_SIZE = 30;
-/** Le bon film n'est pas toujours en tête (MIIB arrive 4e pour « Men in Black II »). */
+/** The right film is not always first (MIIB comes 4th for "Men in Black II"). */
 export const SEARCH_SIZE = 10;

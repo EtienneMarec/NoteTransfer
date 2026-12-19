@@ -86,7 +86,7 @@ function Line({ job, row: r, editable, act }: { job: TransferJob; row: JobRow; e
   const canSelect = editable && (isWriteAction(r.action) || r.action === 'skip_conflict' || r.action === 'skip_review');
   const written = r.status !== 'pending' || r.outcome;
   const dst = getAdapter(job.destination);
-  // Fichier ou « à la main » : pas de candidats à corriger ici.
+  // File or manual: no candidates to correct here.
   const noCandidates = dst.capabilities.write === 'file' || job.writeMode === 'manual';
   const correctable = editable && !noCandidates;
 

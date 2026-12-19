@@ -5,17 +5,17 @@ export type RoundingMode = 'nearest' | 'down' | 'up';
 
 export interface ConversionResult {
   value: number;
-  /** Vrai si la valeur convertie représente exactement la note d'origine. */
+  /** True when the converted value represents the original rating exactly. */
   exact: boolean;
-  /** Valeur avant alignement sur le pas de destination. */
+  /** Value before alignment on the destination step. */
   raw: number;
-  /** Explication affichable quand la conversion est inexacte. */
+  /** Explanation shown when the conversion is inexact. */
   rule?: Msg;
 }
 
 const ROUNDING_RULES = { nearest: 'round.nearest', down: 'round.down', up: 'round.up' } as const satisfies Record<RoundingMode, Msg['key']>;
 
-// Évite les erreurs flottantes (0.1 + 0.2) en travaillant au millionième.
+// Avoids floating-point errors (0.1 + 0.2) by working in millionths.
 const PRECISION = 1e6;
 const fix = (n: number) => Math.round(n * PRECISION) / PRECISION;
 
@@ -26,8 +26,8 @@ export function isValidRating(value: number, scale: RatingScale): boolean {
 }
 
 /**
- * Convertit une note proportionnellement au maximum de chaque échelle
- * (3,5/5 → 7/10), puis l'aligne sur le pas et les bornes de la destination.
+ * Converts a rating proportionally to each scale's maximum
+ * (3.5/5 → 7/10), then aligns it on the destination's step and bounds.
  */
 export function convertRating(
   value: number,

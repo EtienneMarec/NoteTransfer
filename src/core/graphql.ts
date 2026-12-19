@@ -12,20 +12,20 @@ const SIGNED_OUT_CODES = new Set(['UNAUTHENTICATED', 'auth/unauthenticated-user'
 function classify(errors: GraphQLError[], status: number): Error {
   const codes = errors.map((e) => e.extensions?.code);
   const message = errors.map((e) => e.message).filter(Boolean).join(' ; ') || `GraphQL error (${status})`;
-  // IMDb : code FORBIDDEN avec « Authentication required but not provided ».
+  // IMDb: FORBIDDEN code with "Authentication required but not provided".
   const authRequired = errors.some((e) => e.extensions?.code === 'FORBIDDEN' && /authentication required/i.test(e.message ?? ''));
   if (codes.some((c) => c && SIGNED_OUT_CODES.has(c)) || status === 401 || authRequired) {
     return new PauseError('signed_out', msg('err.signedOut'));
   }
-  // Le schéma a changé : continuer produirait des erreurs en série.
+  // The schema changed: going on would only produce more errors.
   if (codes.includes('GRAPHQL_VALIDATION_FAILED')) {
     return new PauseError('adapter_outdated', msg('err.adapterOutdated', { detail: message }));
   }
-  // Message d'erreur du serveur : affiché tel quel.
+  // The server's error message: shown as is.
   return new LocalizedError(raw(message));
 }
 
-/** Requête GraphQL via le client limité du contexte, avec classement des erreurs. */
+/** GraphQL request through the context's rate-limited client, with error classification. */
 export async function gql<T>(ctx: AdapterContext, endpoint: string, query: string, variables: object = {}): Promise<T> {
   let status: number;
   let body: string;
@@ -68,7 +68,7 @@ function tryParse(body: string): { data?: unknown; errors?: GraphQLError[] } | u
   }
 }
 
-/** Durée ISO 8601 (`PT1H30M0S`) en minutes. */
+/** ISO 8601 duration (`PT1H30M0S`) in minutes. */
 export function isoDurationToMinutes(iso: string | null | undefined): number | undefined {
   if (!iso) return undefined;
   const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(iso);

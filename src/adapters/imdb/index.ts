@@ -10,10 +10,10 @@ import { HOST_PERMISSIONS } from '../../core/permissions';
 import type { PivotEntry } from '../../core/pivot';
 import { SCALES } from '../../core/scales';
 
-// En-têtes de l'export « Your Ratings », vérifiés sur un export réel le 2026-11-03.
-// Les noms sont comparés sans casse ni ponctuation : « Your Rating » = « your rating ».
-// « Title Type » est traduit dans la langue du compte (« Film » en français) : on exclut
-// donc les types qui ne sont pas des films, plutôt que de lister ceux qui en sont.
+// Headers of the "Your Ratings" export, checked on a real export on 2026-11-03.
+// Names are compared ignoring case and punctuation: "Your Rating" = "your rating".
+// "Title Type" is translated into the account's language ("Film" in French), so types that
+// are not films are excluded, rather than listing the ones that are.
 const NOT_A_MOVIE = /series|serie|episode|mini|show|podcast|game|jeu|emission/;
 
 const toInt = (s: string | undefined) => (s && /^\d+$/.test(s) ? Number(s) : undefined);
@@ -67,7 +67,7 @@ export const imdb: PlatformAdapter = {
   hostPermissions: HOST_PERMISSIONS.imdb,
   capabilities: {
     read: 'file',
-    // Pas d'import officiel : écriture par l'API interne du site (avertissement), ou « à la main ».
+    // No official import: write through the site's internal API (with a warning), or manually.
     write: 'site',
     scale: SCALES.integersOf10,
     kinds: ['movie'],
@@ -136,7 +136,7 @@ export const imdb: PlatformAdapter = {
   },
 
   async searchFilm(ctx, q) {
-    // ID IMDb connu (export IMDb, Letterboxd…) : correspondance exacte, sans recherche.
+    // Known IMDb ID (IMDb export, Letterboxd…): exact match, no search.
     if (q.externalIds.imdb) {
       const exact = await imdb.getFilm!(ctx, refOf(q.externalIds.imdb));
       if (exact) return [exact];
@@ -163,7 +163,7 @@ export const imdb: PlatformAdapter = {
   },
 
   async writeRating(ctx, ref, value) {
-    // 0 supprimerait la note : seules les valeurs entières de 1 à 10 sont envoyées.
+    // 0 would delete the rating: only whole values from 1 to 10 are sent.
     if (!Number.isInteger(value) || value < 1 || value > 10) {
       return { ok: false, retryable: false, reason: msg('write.invalidInteger', { value, platform: 'IMDb' }) };
     }

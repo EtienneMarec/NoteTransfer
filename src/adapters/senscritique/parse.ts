@@ -20,7 +20,7 @@ export interface ScProduct {
   title: string;
   originalTitle: string | null;
   yearOfProduction: number | null;
-  /** En secondes. */
+  /** In seconds. */
   duration: number | null;
   universe?: number;
   url: string | null;
@@ -37,7 +37,7 @@ function work(p: { id: number; title: string; originalTitle: string | null; url:
   return {
     kind: 'movie',
     title: p.title,
-    // SensCritique renvoie null quand le titre original est identique au titre affiché.
+    // SensCritique returns null when the original title equals the displayed title.
     originalTitle: p.originalTitle ?? p.title,
     externalIds: {},
     refs: [refOf(p.id, p.url)],

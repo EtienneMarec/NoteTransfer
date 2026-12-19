@@ -3,27 +3,27 @@ import { handle, onAlarm, pauseAfterBrowserRestart, resumeActive } from '../back
 import type { Request } from '../background/messages';
 
 export default defineBackground(() => {
-  // Clic sur l'icône : ouvre l'application plein onglet.
+  // Icon click: opens the app in a full tab.
   browser.action.onClicked.addListener(() => {
     void browser.tabs.create({ url: browser.runtime.getURL('/app.html') });
   });
 
-  // Seules les pages de l'extension peuvent piloter le transfert.
+  // Only the extension's own pages can drive the transfer.
   browser.runtime.onMessage.addListener((message: Request, sender) => {
     const fromExtensionPage = sender.id === browser.runtime.id && (!sender.tab || sender.url?.startsWith(browser.runtime.getURL('/')));
     if (!fromExtensionPage) return undefined;
     return handle(message).then(
       (value) => ({ ok: true, value }),
-      // L'erreur voyage sous forme de message traduisible : l'interface l'affiche dans sa langue.
+      // The error travels as a translatable message: the UI shows it in its language.
       (e: unknown) => ({ ok: false, error: errorMsg(e) }),
     );
   });
 
   browser.alarms.onAlarm.addListener((alarm) => onAlarm(alarm.name));
 
-  // storage.session est vidé à la fermeture du navigateur :
-  // - marqueur présent → simple réveil du service worker : on reprend le job actif ;
-  // - marqueur absent → démarrage du navigateur : on met en pause, l'utilisateur reprendra.
+  // storage.session is cleared when the browser closes:
+  // - marker present → the service worker just woke up: resume the active job;
+  // - marker absent → the browser started: pause, the user will resume.
   void (async () => {
     const { awake } = await browser.storage.session.get('awake');
     if (awake) {

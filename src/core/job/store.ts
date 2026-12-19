@@ -8,7 +8,7 @@ export interface MatchCacheEntry {
   destinationUrl?: string;
   confirmedByUser: boolean;
   savedAt: string;
-  /** Date d'expiration facultative (pour une source dont les CGU limitent la durée de cache). */
+  /** Optional expiry date (for a source whose terms limit how long data may be cached). */
   expiresAt?: string;
 }
 
@@ -18,7 +18,7 @@ export interface JobStore {
   putJob(job: TransferJob): Promise<void>;
   getRows(jobId: string): Promise<JobRow[]>;
   getRow(jobId: string, rowId: string): Promise<JobRow | undefined>;
-  /** Insère ou remplace ; la clé (jobId, rowId) empêche les doublons. */
+  /** Inserts or replaces; the (jobId, rowId) key prevents duplicates. */
   putRows(rows: JobRow[]): Promise<void>;
   deleteJob(id: string): Promise<void>;
   getCachedMatch(key: string, now?: Date): Promise<MatchCacheEntry | undefined>;

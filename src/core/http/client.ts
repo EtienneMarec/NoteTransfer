@@ -10,20 +10,20 @@ export interface HttpRequest {
   method?: 'GET' | 'POST';
   headers?: Record<string, string>;
   body?: string;
-  /** Vrai si la réponse attendue est du JSON (sert à détecter les pages de blocage). */
+  /** True when the expected response is JSON (used to detect block pages). */
   expectJson?: boolean;
 }
 
-/** Transport réel : fetch depuis le background, ou relais par un onglet du site. */
+/** Actual transport: fetch from the background, or relay through a tab of the site. */
 export type Transport = (req: HttpRequest, signal: AbortSignal) => Promise<RawResponse>;
 
 export interface HostPolicy {
-  /** Délai aléatoire entre deux requêtes vers le même hôte. */
+  /** Random delay between two requests to the same host. */
   minDelayMs: number;
   maxDelayMs: number;
-  /** Nombre total de tentatives pour une requête (429, 5xx, erreur réseau). */
+  /** Total number of attempts for a request (429, 5xx, network error). */
   maxAttempts: number;
-  /** Premier délai de backoff, doublé à chaque échec. */
+  /** First backoff delay, doubled after each failure. */
   backoffBaseMs: number;
   backoffMaxMs: number;
 }
@@ -84,10 +84,10 @@ function retryAfterMs(res: RawResponse, now: number): number | undefined {
 }
 
 /**
- * Client HTTP partagé par tous les adaptateurs :
- * - une seule requête à la fois par hôte, espacées d'un délai aléatoire ;
- * - backoff progressif sur 429, 5xx et erreurs réseau, puis pause propre ;
- * - détection des pages CAPTCHA / challenge, qui mettent en pause sans réessayer.
+ * HTTP client shared by all adapters:
+ * - one request at a time per host, spaced by a random delay;
+ * - progressive backoff on 429, 5xx and network errors, then a clean pause;
+ * - detection of CAPTCHA / challenge pages, which pause without retrying.
  */
 export function createHttpClient({
   transport,
@@ -137,7 +137,7 @@ export function createHttpClient({
       const backoff = Math.min(policy.backoffMaxMs, policy.backoffBaseMs * 2 ** (n - 1));
       const jittered = backoff * (0.75 + clock.random() * 0.5);
       const delay = Math.max(jittered, (res && retryAfterMs(res, clock.now())) ?? 0);
-      log.warn(`${host} : ${render(failure!, 'fr')}, nouvelle tentative dans ${Math.round(delay / 1000)} s`, { attempt: n });
+      log.warn(`${host}: ${render(failure!, 'en')}, retrying in ${Math.round(delay / 1000)} s`, { attempt: n });
       await clock.sleep(delay, signal);
     }
   }
@@ -146,7 +146,7 @@ export function createHttpClient({
     request(req, signal) {
       const host = new URL(req.url).host;
       const policy = policyFor(host);
-      // Chaînage : la requête suivante vers cet hôte attend la fin de la précédente.
+      // Chaining: the next request to this host waits for the previous one to finish.
       const run = (tails.get(host) ?? Promise.resolve())
         .catch(() => undefined)
         .then(() => attempt(host, policy, req, signal));

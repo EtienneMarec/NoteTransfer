@@ -37,10 +37,10 @@ export function newJob(
   };
 }
 
-/** Identifiant de ligne stable : relire une page déjà lue ne crée pas de doublon. */
+/** Stable row ID: reading a page again does not create a duplicate. */
 export function rowIdOf(entry: PivotEntry): string {
   const ref = entry.work.refs.find((r) => r.platform === entry.source.platform);
-  if (!ref) throw new Error(`Entrée sans référence ${entry.source.platform}`);
+  if (!ref) throw new Error(`Entry without a ${entry.source.platform} reference`);
   return `${ref.platform}:${ref.id}`;
 }
 
@@ -68,7 +68,7 @@ async function onPause<T>(deps: PipelineDeps, job: TransferJob, resumePhase: 're
   }
 }
 
-/** Lit une page de notes source et l'enregistre. Reprend au curseur sauvegardé. */
+/** Reads one page of source ratings and stores it. Resumes from the saved cursor. */
 export async function runReadStep(jobId: string, deps: PipelineDeps): Promise<PipelineOutcome> {
   const job = await deps.store.getJob(jobId);
   if (!job || job.phase !== 'reading' || !deps.source.readRatings) return 'idle';
@@ -99,14 +99,14 @@ export async function runReadStep(jobId: string, deps: PipelineDeps): Promise<Pi
   });
 }
 
-/** Source par fichier : les entrées déjà lues remplacent la phase de lecture. */
+/** File source: the entries already read replace the reading phase. */
 export async function importEntries(store: JobStore, job: TransferJob, entries: PivotEntry[]): Promise<void> {
   const seen = new Set<string>();
   const rows: JobRow[] = [];
   for (const entry of entries) {
     if (entry.work.kind !== 'movie') continue;
     const rowId = rowIdOf(entry);
-    if (seen.has(rowId)) continue; // une ligne par film, même si le fichier le répète
+    if (seen.has(rowId)) continue; // one row per film, even if the file repeats it
     seen.add(rowId);
     rows.push({ jobId: job.id, rowId, order: rows.length, entry, selected: false, status: 'pending', attempts: 0 });
   }
@@ -115,9 +115,9 @@ export async function importEntries(store: JobStore, job: TransferJob, entries: 
 }
 
 /**
- * Destination par fichier : c'est l'importeur de la plateforme qui rapprochera les films.
- * Avec un ID externe qu'il sait lire, le rapprochement est exact ; sinon il se fera par titre et année,
- * et la ligne doit être validée par l'utilisateur.
+ * File destination: the platform's importer will match the films.
+ * With an external ID it can read, the match is exact; otherwise it uses title and year,
+ * and the user must approve the row.
  */
 function fileMatch(destination: PlatformAdapter, row: JobRow): RowMatch {
   const ids = destination.capabilities.lookupByExternalId.filter((k) => row.entry.work.externalIds[k] !== undefined);
@@ -134,8 +134,8 @@ function fileMatch(destination: PlatformAdapter, row: JobRow): RowMatch {
 }
 
 /**
- * Mode « à la main » : aucune requête vers la destination. Le lien mène à la fiche exacte si l'ID est connu,
- * sinon à une recherche ; dans ce cas c'est l'utilisateur qui choisira le film sur le site.
+ * Manual mode: no request to the destination. The link goes to the exact title page when the ID is known,
+ * otherwise to a search, where the user picks the film on the site.
  */
 function manualMatch(destination: PlatformAdapter, row: JobRow): RowMatch {
   const link = destination.manualWrite!.linkFor(row.entry.work);
@@ -157,7 +157,7 @@ async function plan(deps: PipelineDeps, job: TransferJob, row: JobRow): Promise<
   return { ...row, ...p };
 }
 
-/** Recherche la correspondance et la note existante d'une ligne, puis calcule l'action prévue. */
+/** Looks up a row's match and existing rating, then computes the planned action. */
 export async function runMatchStep(jobId: string, deps: PipelineDeps): Promise<PipelineOutcome> {
   const { store, destination, destinationCtx: ctx } = deps;
   const job = await store.getJob(jobId);
@@ -170,7 +170,7 @@ export async function runMatchStep(jobId: string, deps: PipelineDeps): Promise<P
   }
 
   return onPause(deps, job, 'matching', async () => {
-    // Pas de note source : inutile d'interroger la destination.
+    // No source rating: no need to query the destination.
     if (!row.entry.rating) {
       await store.putRows([await plan(deps, job, { ...row, match: { confidence: 'not_found', reason: msg('match.noSourceRating'), candidates: [], confirmedByUser: false } })]);
       return 'progressed' as const;
@@ -225,11 +225,11 @@ export async function runMatchStep(jobId: string, deps: PipelineDeps): Promise<P
   });
 }
 
-// ---- Corrections de l'aperçu ------------------------------------------------------------
+// ---- Preview corrections ------------------------------------------------------------------
 
 /**
- * L'utilisateur choisit (ou valide) la correspondance d'une ligne.
- * `candidate` null = « aucun film ne correspond ».
+ * The user chooses (or approves) a row's match.
+ * A null `candidate` means "no film matches".
  */
 export async function setRowMatch(
   jobId: string,
@@ -273,8 +273,8 @@ export async function setRowMatch(
 }
 
 /**
- * Coche ou décoche une ligne. Cocher une ligne « à vérifier » vaut validation de la correspondance ;
- * cocher un conflit vaut écrasement explicite pour cette ligne.
+ * Ticks or unticks a row. Ticking a "to check" row approves the match;
+ * ticking a conflict explicitly overwrites that row.
  */
 export async function setRowSelected(store: JobStore, jobId: string, rowId: string, selected: boolean): Promise<JobRow> {
   const job = await store.getJob(jobId);
@@ -288,7 +288,7 @@ export async function setRowSelected(store: JobStore, jobId: string, rowId: stri
     } else if (row.action === 'skip_conflict') {
       next = { ...next, action: 'overwrite' };
     } else if (row.action !== 'create' && row.action !== 'overwrite') {
-      next = { ...next, selected: false }; // identique, introuvable ou sans note : rien à écrire
+      next = { ...next, selected: false }; // identical, not found or unrated: nothing to write
     }
   } else if (row.action === 'overwrite' && job.conflictPolicy === 'keep') {
     next = { ...next, action: 'skip_conflict' };
@@ -298,9 +298,9 @@ export async function setRowSelected(store: JobStore, jobId: string, rowId: stri
 }
 
 /**
- * Destination par fichier : l'importeur peut écraser une note existante sans prévenir (vérifié sur Letterboxd).
- * Avec l'export actuel de la destination, on retrouve les notes déjà présentes et on applique la règle
- * de conflit habituelle. Seules les correspondances « sûres » sont prises en compte.
+ * File destination: the importer may overwrite an existing rating silently (checked on Letterboxd).
+ * With the destination's current export, ratings already there are found and the usual conflict
+ * rule applies. Only "sure" matches are used.
  */
 export async function applyDestinationExport(
   deps: Pick<PipelineDeps, 'store' | 'destination'>,
@@ -324,7 +324,7 @@ export async function applyDestinationExport(
     if (hit) matched++;
     const existing = hit?.rating ? { value: hit.rating.value, scale: hit.rating.scale } : null;
     const p = planRow({ row: { ...row, existing }, destinationScale: destination.capabilities.scale, rounding: job.rounding, conflictPolicy: job.conflictPolicy });
-    // Une ligne déjà validée par l'utilisateur reste cochée si elle n'est pas devenue un conflit.
+    // A row the user already approved stays ticked unless it became a conflict.
     const keepSelection = row.selected && (p.action === 'create' || p.action === 'overwrite');
     return { ...row, existing, ...p, selected: p.selected || keepSelection };
   });
@@ -333,12 +333,12 @@ export async function applyDestinationExport(
   return { matched };
 }
 
-/** Coche ou décoche plusieurs lignes (ex. « valider toutes les lignes affichées »). */
+/** Ticks or unticks several rows (e.g. "approve all shown rows"). */
 export async function setRowsSelected(store: JobStore, jobId: string, rowIds: string[], selected: boolean): Promise<void> {
   for (const rowId of rowIds) await setRowSelected(store, jobId, rowId, selected);
 }
 
-/** Destination par fichier : les lignes cochées sont incluses dans le fichier d'import généré. */
+/** File destination: ticked rows are included in the generated import file. */
 export async function completeFileExport(store: JobStore, jobId: string, fileNames: string[], now = new Date()): Promise<void> {
   const job = await store.getJob(jobId);
   if (!job || job.phase !== 'review') throw new LocalizedError(msg('err.invalidState'));
@@ -352,7 +352,7 @@ export async function completeFileExport(store: JobStore, jobId: string, fileNam
   await store.putJob({ ...job, phase: 'done', updatedAt: now.toISOString() });
 }
 
-/** Mode « à la main » : passe à la liste à cocher. */
+/** Manual mode: switches to the checklist. */
 export async function startManual(store: JobStore, jobId: string): Promise<boolean> {
   const job = await store.getJob(jobId);
   if (!job || job.phase !== 'review' || !isManual(job)) return false;
@@ -360,7 +360,7 @@ export async function startManual(store: JobStore, jobId: string): Promise<boole
   return true;
 }
 
-/** Mode « à la main » : l'utilisateur indique qu'il a noté le film (ou qu'il le saute). Termine le job à la dernière ligne. */
+/** Manual mode: the user says they rated the film (or skip it). Finishes the job on the last row. */
 export async function setManualRowStatus(
   store: JobStore,
   jobId: string,
@@ -379,7 +379,7 @@ export async function setManualRowStatus(
   return next;
 }
 
-/** Applique une politique de conflit à toutes les lignes en conflit. */
+/** Applies a conflict policy to every conflicting row. */
 export async function setConflictPolicy(
   deps: Pick<PipelineDeps, 'store' | 'destination'>,
   jobId: string,

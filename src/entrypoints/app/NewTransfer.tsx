@@ -35,11 +35,11 @@ export function NewTransfer({ onCreated }: { onCreated: (jobId: string) => void 
   const dst = destination ? getAdapter(destination) : undefined;
   const fromFile = src.capabilities.read === 'file';
   const toFile = dst?.capabilities.write === 'file';
-  // Destination qui propose à la fois l'écriture automatique et le mode « à la main » (IMDb).
+  // Destination that offers both automatic writing and manual mode (IMDb).
   const bothModes = !!dst?.manualWrite && (dst.capabilities.write === 'site' || dst.capabilities.write === 'api');
   const manual = !!dst?.manualWrite && (writeMode === 'manual' || !dst.capabilities.write);
   const noSiteWrite = toFile || manual;
-  // Seules les plateformes réellement contactées ont une session à vérifier et un éventuel avertissement.
+  // Only platforms actually contacted have a session to check and possibly a warning.
   const srcOnline = src.capabilities.read === 'site' || src.capabilities.read === 'api';
   const dstOnline = !!dst && !noSiteWrite && (dst.capabilities.write === 'site' || dst.capabilities.write === 'api');
   const online = [srcOnline && src, dstOnline && dst].filter((a): a is NonNullable<typeof dst> => !!a);
@@ -63,7 +63,7 @@ export function NewTransfer({ onCreated }: { onCreated: (jobId: string) => void 
     }
   }
 
-  // permissions.request doit être appelé directement dans le gestionnaire de clic.
+  // permissions.request must be called directly in the click handler.
   function checkSessions() {
     if (!dst) return;
     setError(undefined);

@@ -4,7 +4,7 @@ import { isWriteAction } from './job/plan';
 import type { JobRow, PlannedAction, RowStatus, TransferJob } from './job/types';
 import { PIVOT_SCHEMA_VERSION, type PivotExport } from './pivot';
 
-/** CSV RFC 4180 : séparateur virgule, guillemets doublés, fin de ligne CRLF. */
+/** RFC 4180 CSV: comma separator, doubled quotes, CRLF line endings. */
 export function toCsv(header: string[], rows: Array<Array<string | number | undefined | null>>): string {
   const cell = (v: string | number | undefined | null) => {
     const s = v === undefined || v === null ? '' : String(v);
@@ -27,8 +27,8 @@ const BACKUP_HEADERS: Record<Lang, string[]> = {
 };
 
 /**
- * Sauvegarde exportée avant toute écriture : toutes les notes source,
- * plus les notes de destination qui seraient écrasées.
+ * Backup exported before any write: all source ratings,
+ * plus the destination ratings that would be overwritten.
  */
 export function buildBackup(job: TransferJob, rows: JobRow[], now = new Date(), lang: Lang = 'fr'): BackupFiles {
   const source: PivotExport = { schemaVersion: PIVOT_SCHEMA_VERSION, exportedAt: now.toISOString(), entries: rows.map((r) => r.entry) };
@@ -69,7 +69,7 @@ export function summarize(job: TransferJob, rows: JobRow[]): ReportSummary {
   return s;
 }
 
-/** Raison affichée pour une ligne : résultat d'écriture, sinon action prévue. */
+/** Reason shown for a row: the write outcome, otherwise the planned action. */
 export function reasonOf(r: JobRow): Msg | undefined {
   if (r.outcome) return r.outcome.message;
   if (!r.selected && isWriteAction(r.action)) return msg('report.uncheckedByYou');
@@ -92,7 +92,7 @@ export function buildReport(job: TransferJob, rows: JobRow[], now = new Date(), 
       r.entry.work.title,
       r.entry.work.year,
       src ? formatRating(src.value, src.scale, lang) : '',
-      // Même format décimal que note_source, pour un rapport cohérent.
+      // Same decimal format as source_rating, for a consistent report.
       c ? num(c.value) : '',
       c && !c.exact ? `${num(c.raw)} → ${num(c.value)} (${render(c.rule, lang)})` : '',
       r.existing ? num(r.existing.value) : '',

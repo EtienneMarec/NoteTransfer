@@ -10,7 +10,7 @@ export default defineConfig({
   zip: {
     artifactTemplate: 'notes-transfert-{{version}}-{{browser}}.zip',
     sourcesTemplate: 'notes-transfert-{{version}}-sources.zip',
-    // Archive des sources exigée par addons.mozilla.org pour le code compilé : sans fichiers locaux ni builds.
+    // Source archive required by addons.mozilla.org for compiled code: no local files or builds.
     excludeSources: ['.local-tests/**', 'dist/**', '.wxt/**', 'node_modules/**', '.claude/**'],
   },
   manifest: ({ browser }) => ({
@@ -18,16 +18,16 @@ export default defineConfig({
     description: '__MSG_extDescription__',
     default_locale: 'en',
     permissions: ['storage', 'alarms', 'scripting'],
-    // Demandées à l'exécution, plateforme par plateforme (permissions.request).
+    // Requested at runtime, platform by platform (permissions.request).
     optional_host_permissions: OPTIONAL_HOST_PERMISSIONS,
     action: { default_title: 'Notes Transfert' },
     ...(browser === 'firefox' && {
       browser_specific_settings: {
         gecko: {
-          // Identifiant définitif : le changer ferait perdre les données des installations existantes.
+          // Permanent ID: changing it would lose the data of existing installs.
           id: '{0ff0c5f4-4a4f-4db4-9b7a-9e3e4306817f}',
           strict_min_version: '140.0',
-          // Aucune donnée n'est collectée ni transmise au développeur.
+          // No data is collected or sent to the developer.
           data_collection_permissions: { required: ['none'] },
         },
       },

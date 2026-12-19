@@ -1,6 +1,6 @@
 const LEADING_ARTICLES = /^(le|la|les|l|un|une|des|the|a|an|der|die|das|el|los|las|il|lo|gli)\s+/;
 
-/** Forme canonique d'un titre ou d'un nom, pour la comparaison. */
+/** Canonical form of a title or a name, for comparison. */
 export function normalizeTitle(input: string): string {
   return input
     .normalize('NFKD')
@@ -36,7 +36,7 @@ function bigrams(s: string): Map<string, number> {
   return out;
 }
 
-/** Coefficient de Dice sur les bigrammes de caractères des formes normalisées (0 à 1). */
+/** Dice coefficient over character bigrams of the normalized forms (0 to 1). */
 export function titleSimilarity(a: string, b: string): number {
   const na = normalizeTitle(a);
   const nb = normalizeTitle(b);

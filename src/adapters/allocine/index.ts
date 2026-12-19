@@ -106,7 +106,7 @@ export const allocine: PlatformAdapter = {
   async searchFilm(ctx, q) {
     const byId = new Map<string, Candidate>();
     for (const c of await search(ctx, q.title)) byId.set(c.ref.id, c);
-    // Titre source étranger (Letterboxd, IMDb) : on cherche aussi le titre original.
+    // Foreign source title (Letterboxd, IMDb): also search the original title.
     const close = [...byId.values()].some((c) => titleSimilarity(q.title, c.work.title) >= 0.9 || titleSimilarity(q.title, c.work.originalTitle ?? '') >= 0.9);
     if (q.originalTitle && q.originalTitle !== q.title && !close) {
       for (const c of await search(ctx, q.originalTitle)) if (!byId.has(c.ref.id)) byId.set(c.ref.id, c);
@@ -129,7 +129,7 @@ export const allocine: PlatformAdapter = {
   },
 
   async writeRating(ctx, ref, value) {
-    // AlloCiné arrondit en silence une note invalide (3,3 → 3) : on refuse avant d'envoyer.
+    // AlloCiné silently rounds an invalid rating (3.3 → 3): refuse it before sending.
     if (!isValidRating(value, SCALES.halfStarsOf5)) {
       return { ok: false, retryable: false, reason: msg('write.invalidHalfStars', { value, platform: 'AlloCiné' }) };
     }

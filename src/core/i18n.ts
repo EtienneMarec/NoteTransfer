@@ -1,12 +1,12 @@
 /**
- * Messages affichés à l'utilisateur, en français et en anglais.
- * Le noyau ne stocke jamais de phrase toute faite : il enregistre un code et ses paramètres (`Msg`),
- * traduits au moment de l'affichage. Changer de langue retraduit donc aussi les transferts passés.
+ * Messages shown to the user, in French and English.
+ * The core never stores a finished sentence: it saves a code and its parameters (`Msg`),
+ * translated at display time. Switching language therefore also translates past transfers.
  */
 export type Lang = 'fr' | 'en';
 export const LANGS: readonly Lang[] = ['fr', 'en'];
 
-/** Texte fixe fourni en deux langues (consignes des adaptateurs, etc.). */
+/** Fixed text provided in both languages (adapter instructions, etc.). */
 export type Localized = Record<Lang, string>;
 
 type Param = string | number | Msg;
@@ -16,7 +16,7 @@ export interface Msg {
 }
 
 const CATALOG = {
-  // Texte brut venu d'un site (message d'erreur du serveur) : non traduit.
+  // Raw text from a site (server error message): not translated.
   raw: { fr: '{text}', en: '{text}' },
 
   // Conversion
@@ -26,7 +26,7 @@ const CATALOG = {
   'round.clamped': { fr: 'ramenée dans les bornes {min}–{max}', en: 'clamped to {min}–{max}' },
   'err.outOfScale': { fr: 'Note {value} hors de l’échelle {min}–{max} (pas {step})', en: 'Rating {value} is outside the {min}–{max} scale (step {step})' },
 
-  // Actions prévues et résultats
+  // Planned actions and outcomes
   'action.create': { fr: 'créer', en: 'create' },
   'action.overwrite': { fr: 'écraser', en: 'overwrite' },
   'action.skip_identical': { fr: 'ignorer : déjà identique', en: 'skip: already identical' },
@@ -44,7 +44,7 @@ const CATALOG = {
   'confidence.not_found': { fr: 'introuvable', en: 'not found' },
   'report.uncheckedByYou': { fr: 'décochée par vous', en: 'unticked by you' },
 
-  // Correspondances
+  // Matches
   'match.sure': { fr: 'titre, année et indices concordants', en: 'title, year and clues agree' },
   'match.multipleClose': { fr: 'plusieurs candidats proches', en: 'several close candidates' },
   'match.partial': { fr: 'correspondance partielle', en: 'partial match' },
@@ -64,7 +64,7 @@ const CATALOG = {
   'match.manualExact': { fr: 'fiche exacte (identifiant connu)', en: 'exact title page (ID known)' },
   'match.manualSearch': { fr: 'à choisir vous-même sur le site, via le lien de recherche', en: 'pick it yourself on the site, via the search link' },
 
-  // Résultats d'écriture
+  // Write outcomes
   'outcome.simulated': { fr: 'simulation : aucune écriture', en: 'dry run: nothing written' },
   'outcome.incomplete': { fr: 'ligne incomplète (correspondance ou note manquante)', en: 'incomplete row (missing match or rating)' },
   'outcome.verifiedOnResume': { fr: 'déjà enregistrée (vérifiée à la reprise)', en: 'already saved (checked on resume)' },
@@ -82,7 +82,7 @@ const CATALOG = {
   'outcome.manualDone': { fr: 'notée à la main par vous', en: 'rated manually by you' },
   'outcome.manualSkipped': { fr: 'sautée par vous', en: 'skipped by you' },
 
-  // Écriture refusée par un adaptateur
+  // Write refused by an adapter
   'write.invalidHalfStars': { fr: 'note {value} invalide pour {platform} (0,5 à 5, par demi-étoile)', en: 'rating {value} is invalid for {platform} (0.5 to 5, in half stars)' },
   'write.invalidInteger': { fr: 'note {value} invalide pour {platform} (entier de 1 à 10)', en: 'rating {value} is invalid for {platform} (whole number from 1 to 10)' },
   'write.unexpected': { fr: 'réponse inattendue (note {value})', en: 'unexpected response (rating {value})' },
@@ -92,7 +92,7 @@ const CATALOG = {
     en: 'this film has a review on AlloCiné: rating left unchanged so the review is not lost',
   },
 
-  // Pauses et erreurs
+  // Pauses and errors
   'pause.byUser': { fr: 'Mis en pause par vous.', en: 'Paused by you.' },
   'pause.browserRestart': {
     fr: 'Interrompu par la fermeture du navigateur. Cliquez sur Reprendre pour continuer.',
@@ -124,7 +124,7 @@ const CATALOG = {
   'err.tabNoResponse': { fr: 'Aucune réponse de l’onglet du site', en: 'No response from the site tab' },
   'err.noBackground': { fr: 'Le service de l’extension ne répond pas', en: 'The extension service is not responding' },
 
-  // Fichiers
+  // Files
   'file.notImdb': {
     fr: 'Fichier non reconnu : il faut l’export « Your Ratings » d’IMDb (colonnes Const et Your Rating).',
     en: 'File not recognized: the IMDb “Your Ratings” export is needed (Const and Your Rating columns).',
@@ -148,7 +148,7 @@ export const raw = (text: string): Msg => msg('raw', { text });
 
 const isMsg = (v: unknown): v is Msg => !!v && typeof v === 'object' && 'key' in v && typeof (v as Msg).key === 'string';
 
-/** Traduit un message. Une chaîne (données d'une ancienne version) est rendue telle quelle. */
+/** Translates a message. A plain string (data from an older version) is returned as is. */
 export function render(m: Msg | string | undefined | null, lang: Lang): string {
   if (m === undefined || m === null) return '';
   if (typeof m === 'string') return m;
@@ -162,19 +162,19 @@ export function render(m: Msg | string | undefined | null, lang: Lang): string {
   });
 }
 
-/** Erreur dont le message est traduisible ; `message` reste en français pour le débogage. */
+/** Error with a translatable message; `message` holds the English text, for debugging. */
 export class LocalizedError extends Error {
   constructor(readonly msg: Msg) {
-    super(render(msg, 'fr'));
+    super(render(msg, 'en'));
     this.name = 'LocalizedError';
   }
 }
 
-/** Message d'une erreur quelconque : traduisible si possible, sinon texte brut. */
+/** Message of any error: translatable when possible, raw text otherwise. */
 export function errorMsg(e: unknown): Msg {
   if (e && typeof e === 'object' && 'msg' in e && isMsg((e as { msg: unknown }).msg)) return (e as { msg: Msg }).msg;
   return raw(e instanceof Error ? e.message : String(e));
 }
 
-/** Langue par défaut : celle du navigateur si c'est le français, sinon l'anglais. */
+/** Default language: the browser's if it is French, English otherwise. */
 export const defaultLang = (navigatorLanguage: string | undefined): Lang => (navigatorLanguage?.toLowerCase().startsWith('fr') ? 'fr' : 'en');

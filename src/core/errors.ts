@@ -1,7 +1,7 @@
 import type { BlockReason } from './adapter';
 import { render, type Msg } from './i18n';
 
-/** Erreur qui doit mettre le transfert en pause (et non faire échouer une seule ligne). */
+/** Error that must pause the transfer (rather than fail a single row). */
 export class PauseError extends Error {
   constructor(
     readonly kind: 'blocked' | 'rate_limited' | 'network' | 'adapter_outdated' | 'signed_out',
@@ -13,7 +13,7 @@ export class PauseError extends Error {
   }
 }
 
-/** Erreur HTTP non récupérable par simple nouvelle tentative (4xx hors 429). */
+/** HTTP error that a retry cannot fix (4xx other than 429). */
 export class HttpError extends Error {
   constructor(
     readonly status: number,
