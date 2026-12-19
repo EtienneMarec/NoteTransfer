@@ -30,7 +30,7 @@ function scripted(responses: Array<RawResponse | Error>) {
   const transport: Transport = async (req) => {
     calls.push(req.url);
     const next = responses.shift();
-    if (!next) throw new Error('plus de réponse prévue');
+    if (!next) throw new Error('no more responses expected');
     if (next instanceof Error) throw next;
     return next;
   };
@@ -38,18 +38,18 @@ function scripted(responses: Array<RawResponse | Error>) {
 }
 
 describe('createHttpClient', () => {
-  it('espace les requêtes vers un même hôte d’un délai aléatoire', async () => {
+  it('spaces requests to the same host by a random delay', async () => {
     const { clock, sleeps } = fakeClock(0.5);
     const { transport } = scripted([json(200), json(200), json(200)]);
     const http = createHttpClient({ transport, clock, policyFor: () => policy });
     await http.request({ url: 'https://a.test/1' }, signal);
     await http.request({ url: 'https://a.test/2' }, signal);
     await http.request({ url: 'https://b.test/1' }, signal);
-    // 1000 + 0,5 × (3000 − 1000) = 2000 ms avant la 2e requête vers a.test ; aucun délai pour b.test.
+    // 1000 + 0.5 × (3000 − 1000) = 2000 ms before the 2nd request to a.test; no delay for b.test.
     expect(sleeps).toEqual([2000]);
   });
 
-  it('n’envoie jamais deux requêtes en parallèle vers un même hôte', async () => {
+  it('never sends two requests in parallel to the same host', async () => {
     const { clock } = fakeClock();
     let inFlight = 0;
     let maxInFlight = 0;
@@ -65,7 +65,7 @@ describe('createHttpClient', () => {
     expect(maxInFlight).toBe(1);
   });
 
-  it('réessaie sur 429 en respectant Retry-After', async () => {
+  it('retries on 429 and honors Retry-After', async () => {
     const { clock, sleeps } = fakeClock(0.5);
     const { transport, calls } = scripted([json(429, { 'Retry-After': '30' }), json(200)]);
     const http = createHttpClient({ transport, clock, policyFor: () => policy });
@@ -75,7 +75,7 @@ describe('createHttpClient', () => {
     expect(sleeps[0]).toBe(30_000);
   });
 
-  it('applique un backoff progressif puis met en pause si les erreurs persistent', async () => {
+  it('backs off progressively, then pauses if errors persist', async () => {
     const { clock, sleeps } = fakeClock(0.5);
     const { transport, calls } = scripted([json(503), new TypeError('Failed to fetch'), json(502), json(503)]);
     const http = createHttpClient({ transport, clock, policyFor: () => ({ ...policy, minDelayMs: 0, maxDelayMs: 0 }) });
@@ -83,18 +83,18 @@ describe('createHttpClient', () => {
     expect(err).toBeInstanceOf(PauseError);
     expect(err.kind).toBe('network');
     expect(calls).toHaveLength(4);
-    // jitter neutre (random = 0,5) : 1000, 2000, 4000.
+    // neutral jitter (random = 0.5): 1000, 2000, 4000.
     expect(sleeps).toEqual([1000, 2000, 4000]);
   });
 
-  it('signale rate_limited quand le dernier échec est un 429', async () => {
+  it('reports rate_limited when the last failure is a 429', async () => {
     const { clock } = fakeClock();
     const { transport } = scripted([json(429), json(429), json(429), json(429)]);
     const http = createHttpClient({ transport, clock, policyFor: () => policy });
     await expect(http.request({ url: 'https://a.test/x' }, signal)).rejects.toMatchObject({ kind: 'rate_limited' });
   });
 
-  it('met en pause immédiatement sur une page de challenge, sans réessayer', async () => {
+  it('pauses at once on a challenge page, without retrying', async () => {
     const { clock } = fakeClock();
     const challenge: RawResponse = {
       status: 403,
@@ -110,7 +110,7 @@ describe('createHttpClient', () => {
     expect(calls).toHaveLength(1);
   });
 
-  it('lève HttpError sans réessayer sur un 404', async () => {
+  it('throws HttpError without retrying on a 404', async () => {
     const { clock } = fakeClock();
     const { transport, calls } = scripted([json(404)]);
     const http = createHttpClient({ transport, clock, policyFor: () => policy });
@@ -118,7 +118,7 @@ describe('createHttpClient', () => {
     expect(calls).toHaveLength(1);
   });
 
-  it('une requête en échec ne bloque pas la file de l’hôte', async () => {
+  it('a failed request does not block the host queue', async () => {
     const { clock } = fakeClock();
     const { transport } = scripted([json(404), json(200)]);
     const http = createHttpClient({ transport, clock, policyFor: () => policy });

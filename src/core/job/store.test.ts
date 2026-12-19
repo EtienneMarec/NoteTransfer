@@ -14,7 +14,7 @@ const minimalRow = (jobId: string, rowId: string, order: number): JobRow => ({
 });
 
 describe('openJobStore', () => {
-  it('écrase une ligne de même clé au lieu de la dupliquer, et garde l’ordre', async () => {
+  it('replaces a row with the same key instead of duplicating it, and keeps the order', async () => {
     const store = await openJobStore('store-1');
     await store.putRows([minimalRow('j', 'b', 2), minimalRow('j', 'a', 1), minimalRow('other', 'x', 0)]);
     await store.putRows([{ ...minimalRow('j', 'a', 1), status: 'done' }]);
@@ -22,7 +22,7 @@ describe('openJobStore', () => {
     expect(rows.map((r) => `${r.rowId}:${r.status}`)).toEqual(['a:done', 'b:pending']);
   });
 
-  it('expire les correspondances datées', async () => {
+  it('expires dated matches', async () => {
     const store = await openJobStore('store-2');
     const key = matchCacheKey({ platform: 'allocine', id: '12551' }, 'senscritique');
     expect(key).toBe('allocine:12551>senscritique');
@@ -32,7 +32,7 @@ describe('openJobStore', () => {
     expect(await store.getCachedMatch(key, new Date('2026-04-30T00:00:00Z'))).toBeUndefined();
   });
 
-  it('supprime un job avec ses lignes, et vide tout sur demande', async () => {
+  it('deletes a job with its rows, and clears everything on request', async () => {
     const store = await openJobStore('store-3');
     const job = { id: 'j' } as Parameters<typeof store.putJob>[0];
     await store.putJob(job);

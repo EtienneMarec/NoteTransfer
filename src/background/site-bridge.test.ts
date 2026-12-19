@@ -9,8 +9,8 @@ afterEach(() => {
   g.fetch = originalFetch;
 });
 
-describe('fetchFromPage (exécutée dans la page du site)', () => {
-  it('ajoute l’en-tête d’authentification lu dans le cookie, sans le renvoyer', async () => {
+describe('fetchFromPage (runs in the site page)', () => {
+  it('adds the authentication header read from the cookie, without returning it', async () => {
     g.document = { cookie: 'autre=1; GraphToken=abc%2Edef; x=y' };
     const fetchMock = vi.fn(async () => new Response('{"data":{}}', { status: 200, headers: { 'content-type': 'application/json' } }));
     g.fetch = fetchMock as unknown as typeof fetch;
@@ -29,7 +29,7 @@ describe('fetchFromPage (exécutée dans la page du site)', () => {
     expect(JSON.stringify(res)).not.toContain('abc');
   });
 
-  it('n’ajoute rien sans cookie de session', async () => {
+  it('adds nothing without a session cookie', async () => {
     g.document = { cookie: 'autre=1' };
     const fetchMock = vi.fn(async () => new Response('', { status: 401 }));
     g.fetch = fetchMock as unknown as typeof fetch;
@@ -37,7 +37,7 @@ describe('fetchFromPage (exécutée dans la page du site)', () => {
     expect(fetchMock).toHaveBeenCalledWith('https://apollo.senscritique.com/', { method: 'POST', headers: {}, body: '{}', credentials: 'same-origin' });
   });
 
-  it('sans auth, s’appuie sur les cookies du site (IMDb : credentials include)', async () => {
+  it('without auth, relies on the site cookies (IMDb: credentials include)', async () => {
     g.document = { cookie: 'session-id=1' };
     const fetchMock = vi.fn(async () => new Response('{}', { status: 200 }));
     g.fetch = fetchMock as unknown as typeof fetch;
@@ -50,7 +50,7 @@ describe('fetchFromPage (exécutée dans la page du site)', () => {
     });
   });
 
-  it('renvoie l’erreur réseau sous forme de valeur', async () => {
+  it('returns the network error as a value', async () => {
     g.document = { cookie: '' };
     g.fetch = (async () => {
       throw new TypeError('Failed to fetch');

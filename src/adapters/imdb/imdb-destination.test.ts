@@ -27,7 +27,7 @@ function ctxRouting(route: (b: Body) => unknown) {
   return { ctx, calls };
 }
 
-// Réponses réelles observées le 2026-11-04 (compte de test).
+// Real responses seen on 2026-11-04 (test account).
 const ratingOf = (value: number | null) => ({ data: { title: { userRating: value === null ? null : { value } } } });
 const forbidden = {
   errors: [
@@ -40,7 +40,7 @@ const forbidden = {
 };
 
 describe('imdb comme destination (API interne)', () => {
-  it('trouve « Men in Black II » par recherche (réponse réelle) et le classe « sûr »', async () => {
+  it('finds "Men in Black II" by search (real response) and rates it "sure"', async () => {
     const { ctx, calls } = ctxRouting(() => searchMib);
     const q = { title: 'MIIB', originalTitle: 'Men in Black II', year: 2002, directors: ['Barry Sonnenfeld'], externalIds: {} };
     const candidates = await imdb.searchFilm!(ctx, q);
@@ -49,7 +49,7 @@ describe('imdb comme destination (API interne)', () => {
     expect(decideMatch(q, candidates)).toMatchObject({ confidence: 'sure', best: { candidate: { ref: { id: 'tt0120912' } } } });
   });
 
-  it('utilise directement l’ID IMDb quand la source le fournit', async () => {
+  it('uses the IMDb ID directly when the source provides it', async () => {
     const { ctx, calls } = ctxRouting(() => ({ data: { title: searchMib.data.mainSearch.edges[0]!.node.entity } }));
     const candidates = await imdb.searchFilm!(ctx, { title: 'Men in Black II', externalIds: { imdb: 'tt0120912' } });
     expect(calls).toHaveLength(1);
@@ -57,7 +57,7 @@ describe('imdb comme destination (API interne)', () => {
     expect(candidates[0]?.work.externalIds.imdb).toBe('tt0120912');
   });
 
-  it('lit la note existante', async () => {
+  it('reads the existing rating', async () => {
     await expect(imdb.getExistingRating!(ctxRouting(() => ratingOf(9)).ctx, { platform: 'imdb', id: 'tt0120586' })).resolves.toEqual({
       value: 9,
       scale: { min: 1, max: 10, step: 1 },
@@ -65,34 +65,34 @@ describe('imdb comme destination (API interne)', () => {
     await expect(imdb.getExistingRating!(ctxRouting(() => ratingOf(null)).ctx, { platform: 'imdb', id: 'tt0185937' })).resolves.toBeNull();
   });
 
-  it('détecte une session absente (FORBIDDEN « Authentication required »)', async () => {
+  it('detects a missing session (FORBIDDEN "Authentication required")', async () => {
     await expect(imdb.checkSession(ctxRouting(() => forbidden).ctx)).resolves.toMatchObject({ state: 'signed_out' });
     await expect(imdb.getExistingRating!(ctxRouting(() => forbidden).ctx, { platform: 'imdb', id: 'tt1' })).rejects.toBeInstanceOf(PauseError);
     await expect(imdb.checkSession(ctxRouting(() => ratingOf(null)).ctx)).resolves.toEqual({ state: 'ok' });
   });
 
-  it('écrit avec rateTitle et vérifie la note renvoyée', async () => {
+  it('writes with rateTitle and checks the returned rating', async () => {
     const { ctx, calls } = ctxRouting(() => ({ data: { rateTitle: { rating: { value: 7 } } } }));
     await expect(imdb.writeRating!(ctx, { platform: 'imdb', id: 'tt0053472' }, 7)).resolves.toEqual({ ok: true });
     expect(calls[0]!.query).toContain('rateTitle(input: { rating: $rating, titleId: $titleId })');
     expect(calls[0]!.variables).toEqual({ rating: 7, titleId: 'tt0053472' });
   });
 
-  it('n’envoie jamais 0 (qui supprimerait la note) ni une valeur hors échelle', async () => {
+  it('never sends 0 (which would delete the rating) or an out-of-scale value', async () => {
     const { ctx, calls } = ctxRouting(() => ({}));
     for (const v of [0, 11, 7.5]) await expect(imdb.writeRating!(ctx, { platform: 'imdb', id: 'tt1' }, v)).resolves.toMatchObject({ ok: false });
     expect(calls).toHaveLength(0);
   });
 
-  it('affiche l’avertissement CGU et propose le mode à la main', () => {
+  it('shows the terms-of-use warning and offers manual mode', () => {
     expect(imdb.capabilities).toMatchObject({ read: 'file', write: 'site' });
     expect(imdb.capabilities.termsWarning?.fr).toMatch(/Amazon/);
     expect(imdb.manualWrite).toBeDefined();
   });
 });
 
-describe('imdb : liens du mode « à la main » et URL collées', () => {
-  it('lie la fiche exacte si l’ID est connu, sinon une recherche de films', () => {
+describe('imdb: manual-mode links and pasted URLs', () => {
+  it('links the exact title page when the ID is known, otherwise a film search', () => {
     expect(manualLink({ kind: 'movie', title: 'Hate', externalIds: { imdb: 'tt0113247' }, refs: [] })).toEqual({
       url: 'https://www.imdb.com/title/tt0113247/',
       exact: true,
@@ -103,7 +103,7 @@ describe('imdb : liens du mode « à la main » et URL collées', () => {
     });
   });
 
-  it('reconnaît une adresse de fiche', () => {
+  it('recognizes a title page URL', () => {
     expect(parseImdbUrl('https://www.imdb.com/fr/title/tt0113247/?ref_=hm')).toMatchObject({ id: 'tt0113247' });
     expect(parseImdbUrl('https://m.imdb.com/title/tt0113247/')).toMatchObject({ id: 'tt0113247' });
     expect(parseImdbUrl('https://example.com/title/tt1/')).toBeNull();

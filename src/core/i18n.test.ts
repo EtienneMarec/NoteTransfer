@@ -7,32 +7,32 @@ import { SCALES } from './scales';
 
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
-describe('catalogue de messages', () => {
-  it.each(MESSAGE_KEYS)('%s existe dans les deux langues, avec les mêmes paramètres', (key) => {
+describe('message catalog', () => {
+  it.each(MESSAGE_KEYS)('%s exists in both languages, with the same parameters', (key) => {
     const entry = catalogEntry(key);
     for (const lang of LANGS) expect(entry[lang].trim()).not.toBe('');
     expect(placeholders(entry.en)).toEqual(placeholders(entry.fr));
   });
 
-  it('traduit un message et ses paramètres imbriqués', () => {
+  it('translates a message and its nested parameters', () => {
     const m = msg('err.retriesExhausted', { host: 'x.test', detail: msg('err.statusDetail', { status: 500 }), attempts: 3 });
     expect(render(m, 'en')).toBe('x.test: status 500 after 3 attempts.');
     expect(render(m, 'fr')).toBe('x.test : statut 500 après 3 tentatives.');
   });
 
-  it('laisse intacts le texte brut et les anciennes données en texte', () => {
-    expect(render(raw('Erreur du site {x}'), 'en')).toBe('Erreur du site {x}');
+  it('leaves raw text and old plain-text data untouched', () => {
+    expect(render(raw('Site error {x}'), 'en')).toBe('Site error {x}');
     expect(render('ancien message', 'en')).toBe('ancien message');
     expect(render(undefined, 'en')).toBe('');
   });
 
-  it('conserve le code d’une erreur traduisible', () => {
+  it('keeps the code of a translatable error', () => {
     const m = msg('err.jobNotFound');
     expect(errorMsg(new LocalizedError(m))).toEqual(m);
     expect(render(errorMsg(new Error('boom')), 'fr')).toBe('boom');
   });
 
-  it('choisit la langue du navigateur', () => {
+  it('picks the browser language', () => {
     expect(defaultLang('fr-CA')).toBe('fr');
     expect(defaultLang('en-US')).toBe('en');
     expect(defaultLang('de-DE')).toBe('en');
@@ -40,7 +40,7 @@ describe('catalogue de messages', () => {
   });
 });
 
-describe('textes des adaptateurs', () => {
+describe('adapter texts', () => {
   const texts = ADAPTERS.flatMap((a) =>
     (
       [
@@ -56,13 +56,13 @@ describe('textes des adaptateurs', () => {
       .map(([name, text]) => [`${a.id}.${name}`, text] as const),
   );
 
-  it.each(texts)('%s est fourni dans les deux langues', (_name, text) => {
+  it.each(texts)('%s is provided in both languages', (_name, text) => {
     for (const lang of LANGS) expect(text[lang].trim()).not.toBe('');
     expect(text.en).not.toBe(text.fr);
   });
 });
 
-describe('exports traduits', () => {
+describe('translated exports', () => {
   const job = { source: 'allocine', destination: 'senscritique' } as TransferJob;
   const rows = [
     {
@@ -77,17 +77,17 @@ describe('exports traduits', () => {
     },
   ] as unknown as JobRow[];
 
-  it('produit le rapport en anglais', () => {
+  it('produces the report in English', () => {
     const [header, line] = buildReport(job, rows, new Date(0), 'en').csv.split('\r\n');
     expect(header).toBe('title,year,source_rating,converted_rating,conversion,existing_rating,match,confidence,result,reason');
     expect(line).toBe('Film,2000,3.5/5,7,,,1,sure,done,saved and verified');
   });
 
-  it('retraduit le même transfert en français', () => {
+  it('translates the same transfer back into French', () => {
     expect(buildReport(job, rows, new Date(0), 'fr').csv.split('\r\n')[1]).toBe('Film,2000,"3,5/5",7,,,1,sûr,réussi,enregistrée et vérifiée');
   });
 
-  it('adapte les colonnes de la sauvegarde', () => {
+  it('translates the backup columns', () => {
     expect(buildBackup(job, rows, new Date(0), 'en').csv.split('\r\n')[0]).toBe('platform,id,url,title,original_title,year,rating,scale_max,rated_at');
   });
 });

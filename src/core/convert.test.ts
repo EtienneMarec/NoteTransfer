@@ -10,7 +10,7 @@ describe('convertRating', () => {
     expect(convertRating(3.5, halfStarsOf5, integersOf10)).toEqual({ value: 7, exact: true, raw: 7 });
   });
 
-  it('est exact dans les deux sens entre 0,5–5 et 1–10, pour toutes les valeurs', () => {
+  it('is exact both ways between 0.5–5 and 1–10, for every value', () => {
     for (let v = 0.5; v <= 5; v += 0.5) {
       const there = convertRating(v, halfStarsOf5, integersOf10);
       expect(there.exact).toBe(true);
@@ -18,7 +18,7 @@ describe('convertRating', () => {
     }
   });
 
-  it('arrondit 7,5/10 (demi-points) au plus proche, demi vers le haut, et le signale', () => {
+  it('rounds 7.5/10 (half points) to nearest, half up, and says so', () => {
     expect(convertRating(7.5, halfPointsOf10, integersOf10)).toEqual({
       value: 8,
       exact: false,
@@ -27,14 +27,14 @@ describe('convertRating', () => {
     });
   });
 
-  it('respecte les modes vers le bas et vers le haut', () => {
+  it('follows the round-down and round-up modes', () => {
     expect(convertRating(7.5, halfPointsOf10, integersOf10, 'down').value).toBe(7);
     expect(convertRating(7.5, halfPointsOf10, integersOf10, 'up').value).toBe(8);
     expect(convertRating(7.5, halfPointsOf10, halfStarsOf5, 'nearest')).toMatchObject({ value: 4, raw: 3.75 });
     expect(convertRating(7.5, halfPointsOf10, halfStarsOf5, 'down').value).toBe(3.5);
   });
 
-  it('ramène dans les bornes une note sous le minimum de destination', () => {
+  it('clamps a rating below the destination minimum', () => {
     expect(convertRating(0.5, halfPointsOf10, integersOf10)).toEqual({
       value: 1,
       exact: false,
@@ -43,20 +43,20 @@ describe('convertRating', () => {
     });
   });
 
-  it("refuse une note hors de l'échelle d'origine", () => {
+  it('rejects a rating outside the original scale', () => {
     expect(() => convertRating(6, halfStarsOf5, integersOf10)).toThrow(LocalizedError);
     expect(() => convertRating(3.3, halfStarsOf5, integersOf10)).toThrow(LocalizedError);
     expect(() => convertRating(Number.NaN, halfStarsOf5, integersOf10)).toThrow(LocalizedError);
   });
 
-  it('ne produit pas d’erreur flottante', () => {
+  it('produces no floating-point error', () => {
     expect(convertRating(0.5, halfStarsOf5, halfPointsOf10)).toMatchObject({ value: 1, exact: true });
     expect(convertRating(3, integersOf10, halfPointsOf10)).toMatchObject({ value: 3, exact: true });
   });
 });
 
 describe('isValidRating', () => {
-  it('vérifie bornes et pas', () => {
+  it('checks bounds and step', () => {
     expect(isValidRating(0.5, halfStarsOf5)).toBe(true);
     expect(isValidRating(0, halfStarsOf5)).toBe(false);
     expect(isValidRating(4.5, integersOf10)).toBe(false);
@@ -64,7 +64,7 @@ describe('isValidRating', () => {
 });
 
 describe('formatRating', () => {
-  it('utilise la virgule décimale', () => {
+  it('uses the decimal comma in French', () => {
     expect(formatRating(3.5, halfStarsOf5)).toBe('3,5/5');
   });
 });

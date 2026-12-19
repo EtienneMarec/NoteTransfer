@@ -11,7 +11,7 @@ import { parseScUrl } from './parse';
 
 type Body = { query: string; variables: Record<string, unknown> };
 
-/** Répond selon l'opération demandée, comme le ferait apollo.senscritique.com. */
+/** Answers by operation name, as apollo.senscritique.com would. */
 function ctxRouting(route: (body: Body) => unknown) {
   const calls: Body[] = [];
   const ctx: AdapterContext = {
@@ -31,17 +31,17 @@ function ctxRouting(route: (body: Body) => unknown) {
 
 const laHaineQuery = { title: 'La Haine', year: 1995, directors: ['Mathieu Kassovitz'], runtimeMinutes: 95, externalIds: {} };
 
-describe('senscritique.searchFilm (fixtures réelles)', () => {
-  it('cherche, ne détaille que les candidats plausibles, et permet une correspondance « sûre »', async () => {
+describe('senscritique.searchFilm (real fixtures)', () => {
+  it('searches, fetches details only for plausible candidates, and allows a "sure" match', async () => {
     const { ctx, calls } = ctxRouting((b) => {
       if (b.query.includes('searchAutocomplete')) return searchLaHaine;
       if (b.query.includes('NotesTransfertProducts')) return { data: { p0: product.data.product } };
-      throw new Error('requête inattendue');
+      throw new Error('unexpected request');
     });
     const candidates = await senscritique.searchFilm!(ctx, laHaineQuery);
 
     expect(calls[0]!.variables).toEqual({ keywords: 'La Haine', universe: 'movie', limit: 8 });
-    // Seul « La Haine » (1995) passe le filtre titre + année : les autres sont de 1956, 2001, 2018, 2020.
+    // Only "La Haine" (1995) passes the title + year filter: the others are from 1956, 2001, 2018, 2020.
     expect(calls[1]!.variables).toEqual({ id0: 472094 });
     expect(candidates).toEqual([
       {
@@ -61,7 +61,7 @@ describe('senscritique.searchFilm (fixtures réelles)', () => {
     expect(decideMatch(laHaineQuery, candidates)).toMatchObject({ confidence: 'sure' });
   });
 
-  it('relance une recherche sur le titre original si le titre français ne donne rien de proche', async () => {
+  it('searches again with the original title when the French title finds nothing close', async () => {
     const { ctx, calls } = ctxRouting((b) =>
       b.query.includes('searchAutocomplete') ? { data: { searchAutocomplete: { items: [] } } } : { data: {} },
     );
@@ -70,8 +70,8 @@ describe('senscritique.searchFilm (fixtures réelles)', () => {
   });
 });
 
-describe('senscritique.getExistingRating (fixtures réelles)', () => {
-  it('lit la note de la session', async () => {
+describe('senscritique.getExistingRating (real fixtures)', () => {
+  it('reads the session user\'s rating', async () => {
     const { ctx } = ctxRouting(() => currentUserInfos.authenticated);
     await expect(senscritique.getExistingRating!(ctx, { platform: 'senscritique', id: '472094' })).resolves.toEqual({
       value: 8,
@@ -79,22 +79,22 @@ describe('senscritique.getExistingRating (fixtures réelles)', () => {
     });
   });
 
-  it('renvoie null quand il n’y a pas de note', async () => {
+  it('returns null when there is no rating', async () => {
     const { ctx } = ctxRouting(() => currentUserInfos.anonymous);
     await expect(senscritique.getExistingRating!(ctx, { platform: 'senscritique', id: '472094' })).resolves.toBeNull();
   });
 });
 
 describe('senscritique.writeRating', () => {
-  // Réponse construite d'après la sélection de la mutation : jamais exécutée sur le vrai site à ce stade.
-  it('envoie ProductRate et vérifie la note renvoyée', async () => {
+  // Response built from the mutation's selection set, not recorded from the site.
+  it('sends ProductRate and checks the returned rating', async () => {
     const { ctx, calls } = ctxRouting(() => ({ data: { productRate: { id: 472094, currentUserInfos: { rating: 7 } } } }));
     await expect(senscritique.writeRating!(ctx, { platform: 'senscritique', id: '472094' }, 7)).resolves.toEqual({ ok: true });
     expect(calls[0]!.query).toContain('productRate(productId: $productId, rating: $rating)');
     expect(calls[0]!.variables).toEqual({ productId: 472094, rating: 7 });
   });
 
-  it('refuse une note hors échelle sans rien envoyer', async () => {
+  it('refuses an out-of-scale rating without sending anything', async () => {
     const { ctx, calls } = ctxRouting(() => ({}));
     await expect(senscritique.writeRating!(ctx, { platform: 'senscritique', id: '1' }, 7.5)).resolves.toMatchObject({ ok: false });
     expect(calls).toHaveLength(0);
@@ -102,7 +102,7 @@ describe('senscritique.writeRating', () => {
 });
 
 describe('parseScUrl', () => {
-  it('reconnaît une fiche film', () => {
+  it('recognizes a film page', () => {
     expect(parseScUrl('https://www.senscritique.com/film/la_haine/472094')).toMatchObject({ id: '472094' });
     expect(parseScUrl('https://www.senscritique.com/film/la_haine/472094/critiques')).toMatchObject({ id: '472094' });
     expect(parseScUrl('https://www.senscritique.com/serie/x/1')).toBeNull();

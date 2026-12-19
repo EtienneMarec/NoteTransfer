@@ -30,7 +30,7 @@ import { openJobStore, type JobStore } from './store';
 const ctx: AdapterContext = {
   http: {
     request: async () => {
-      throw new Error('aucune requête réseau attendue pour une destination par fichier');
+      throw new Error('no network request expected for a file destination');
     },
   },
   settings: {},
@@ -56,8 +56,8 @@ async function prepare(source: typeof imdb, entries: Parameters<typeof importEnt
 const selectedForImport = async (jobId: string) =>
   (await store.getRows(jobId)).filter((r) => r.selected && (r.action === 'create' || r.action === 'overwrite'));
 
-describe('IMDb (fichier) → Letterboxd (fichier)', () => {
-  it('rapproche par ID IMDb, sans requête réseau, et génère un import avec imdbID', async () => {
+describe('IMDb (file) → Letterboxd (file)', () => {
+  it('matches by IMDb ID, without network requests, and generates an import with imdbID', async () => {
     const jobId = await prepare(imdb, parseImdbRatings(imdbCsv, ''));
     expect((await store.getJob(jobId))?.phase).toBe('review');
     const rows = await selectedForImport(jobId);
@@ -77,18 +77,18 @@ describe('IMDb (fichier) → Letterboxd (fichier)', () => {
   });
 });
 
-describe('AlloCiné → IMDb « à la main »', () => {
+describe('AlloCiné → IMDb, manual', () => {
   async function prepareManual() {
     const job = newJob({ source: 'allocine', destination: 'imdb', writeMode: 'manual', rounding: 'nearest', conflictPolicy: 'keep', testBatchSize: 3 });
     await store.putJob(job);
     await importEntries(store, job, [page1, page2].flatMap((p) => parseMoviesRated(p.data as MoviesRatedResponse, '').items));
-    // ctx lève une erreur à toute requête : le mode manuel ne doit rien envoyer à IMDb.
+    // ctx throws on any request: manual mode must send nothing to IMDb.
     const deps = { store, source: allocine, destination: imdb, sourceCtx: ctx, destinationCtx: ctx };
     while ((await runMatchStep(job.id, deps)) === 'progressed');
     return job.id;
   }
 
-  it('prépare des liens de recherche, sans aucune requête vers IMDb, et tout est coché', async () => {
+  it('prepares search links without any request to IMDb, with every row ticked', async () => {
     const jobId = await prepareManual();
     const rows = await store.getRows(jobId);
     expect(rows.every((r) => r.action === 'create' && r.selected)).toBe(true);
@@ -100,15 +100,15 @@ describe('AlloCiné → IMDb « à la main »', () => {
     expect(rows.map((r) => r.conversion?.value)).toEqual([6, 9, 5, 7, 6, 10]);
   });
 
-  it('écarte les films déjà notés grâce à l’export IMDb réel', async () => {
+  it('leaves out films already rated, using the real IMDb export', async () => {
     const jobId = await prepareManual();
     const { matched } = await applyDestinationExport({ store, destination: imdb }, jobId, parseImdbRatings(imdbRealCsv, ''));
-    expect(matched).toBe(2); // À bout de souffle (7) et Forrest Gump (6), identiques
+    expect(matched).toBe(2); // À bout de souffle (7) and Forrest Gump (6), identical
     const skipped = (await store.getRows(jobId)).filter((r) => r.action === 'skip_identical').map((r) => r.entry.work.title);
     expect(skipped).toEqual(['À bout de souffle', 'Forrest Gump']);
   });
 
-  it('termine quand chaque ligne est cochée « fait » ou « sautée »', async () => {
+  it('finishes when every row is marked done or skipped', async () => {
     const jobId = await prepareManual();
     expect(await startManual(store, jobId)).toBe(true);
     const rows = await store.getRows(jobId);
@@ -118,14 +118,14 @@ describe('AlloCiné → IMDb « à la main »', () => {
     const job = (await store.getJob(jobId))!;
     expect(job.phase).toBe('done');
     expect(summarize(job, await store.getRows(jobId))).toMatchObject({ done: 5, skipped: 1, failed: 0 });
-    // On peut encore annuler une coche par erreur : le job repasse en attente.
+    // A mistaken tick can still be undone: the job goes back to waiting.
     await setManualRowStatus(store, jobId, rows.at(-1)!.rowId, 'pending');
     expect((await store.getJob(jobId))?.phase).toBe('manual');
   });
 });
 
-describe('IMDb → AlloCiné « à la main »', () => {
-  it('prépare la liste sans aucune requête vers AlloCiné', async () => {
+describe('IMDb → AlloCiné, manual', () => {
+  it('prepares the list without any request to AlloCiné', async () => {
     const job = newJob({ source: 'imdb', destination: 'allocine', writeMode: 'manual', rounding: 'nearest', conflictPolicy: 'keep', testBatchSize: 3 });
     await store.putJob(job);
     await importEntries(store, job, parseImdbRatings(imdbRealCsv, ''));
@@ -141,8 +141,8 @@ describe('IMDb → AlloCiné « à la main »', () => {
   });
 });
 
-describe('AlloCiné → Letterboxd (fichier)', () => {
-  it('demande une validation manuelle faute d’identifiant, puis inclut les lignes validées', async () => {
+describe('AlloCiné → Letterboxd (file)', () => {
+  it('asks for manual approval when there is no ID, then includes approved rows', async () => {
     const entries = [page1, page2].flatMap((p) => parseMoviesRated(p.data as MoviesRatedResponse, '').items);
     const jobId = await prepare(allocine, entries);
     const rows = await store.getRows(jobId);
@@ -164,20 +164,20 @@ describe('AlloCiné → Letterboxd (fichier)', () => {
     expect(report.csv).toContain('incluse dans letterboxd-import.csv');
   });
 
-  it('retrouve les notes déjà sur Letterboxd grâce à son export, pour ne pas les écraser', async () => {
+  it('finds ratings already on Letterboxd from its export, so they are not overwritten', async () => {
     const entries = [page1, page2].flatMap((p) => parseMoviesRated(p.data as MoviesRatedResponse, '').items);
     const jobId = await prepare(allocine, entries);
     await setRowsSelected(store, jobId, (await store.getRows(jobId)).map((r) => r.rowId), true);
 
-    // Export réel du compte de test, après deux imports (MIIB passé à 4 par le second).
+    // Real export of the test account, after two imports (the second set MIIB to 4).
     const existing = parseLetterboxdRatings(lbRealCsv, '');
     const { matched } = await applyDestinationExport({ store, destination: letterboxd }, jobId, existing);
     const view = Object.fromEntries((await store.getRows(jobId)).map((r) => [r.entry.work.title, `${r.action}/${r.selected}`]));
     expect(view).toEqual({
-      MIIB: 'skip_conflict/false', // 3/5 sur AlloCiné, 4 sur Letterboxd : conservée
+      MIIB: 'skip_conflict/false', // 3/5 on AlloCiné, 4 on Letterboxd: kept
       'American History X': 'skip_identical/false',
-      'Moi, moche et méchant': 'skip_identical/false', // trouvé par le titre original « Despicable Me »
-      // « Breathless » sur Letterboxd : titre trop différent, aucune note existante détectée.
+      'Moi, moche et méchant': 'skip_identical/false', // found by the original title "Despicable Me"
+      // "Breathless" on Letterboxd: title too different, no existing rating detected.
       'À bout de souffle': 'create/true',
       'Forrest Gump': 'skip_identical/false',
       'Le Projet Blair Witch': 'skip_identical/false',
@@ -186,7 +186,7 @@ describe('AlloCiné → Letterboxd (fichier)', () => {
     expect((await store.getJob(jobId))?.destinationExportAppliedAt).toBeDefined();
   });
 
-  it('dédoublonne un film répété dans le fichier source', async () => {
+  it('deduplicates a film repeated in the source file', async () => {
     const entries = parseImdbRatings(imdbCsv, '');
     const jobId = await prepare(imdb, [...entries, entries[0]!]);
     expect(await store.getRows(jobId)).toHaveLength(4);

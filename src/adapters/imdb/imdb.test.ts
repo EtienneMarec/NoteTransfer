@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-// Export RÉEL d'un compte de test (interface en français), 2026-11-03 : aucune donnée personnelle.
+// REAL export of a test account (French interface), 2026-11-03: no personal data.
 import real from './__fixtures__/ratings.real-fr.csv?raw';
-// Fixture SYNTHÉTIQUE, en anglais, pour les cas absents de l'export réel (série, plusieurs réalisateurs).
+// SYNTHETIC fixture, in English, for cases missing from the real export (series, several directors).
 import fixture from './__fixtures__/ratings.synthetic.csv?raw';
 import { imdb, parseImdbRatings } from './index';
 
-describe('parseImdbRatings (export réel)', () => {
-  it('lit les 3 films d’un export en français, où le type vaut « Film »', () => {
+describe('parseImdbRatings (real export)', () => {
+  it('reads the 3 films of a French export, where the type is "Film"', () => {
     const entries = parseImdbRatings(real, '2026-11-03T00:00:00Z');
     expect(entries.map((e) => [e.work.title, e.rating?.value, e.work.externalIds.imdb])).toEqual([
       ['À bout de souffle', 7, 'tt0053472'],
@@ -29,14 +29,14 @@ describe('parseImdbRatings (export réel)', () => {
     });
   });
 
-  it('ignore les séries et épisodes, quelle que soit la langue', () => {
+  it('ignores series and episodes, whatever the language', () => {
     const csv = 'Const,Your Rating,Title,Title Type\ntt1,7,A,Série TV\ntt2,7,B,Épisode TV\ntt3,7,C,TV Series\ntt4,7,D,Téléfilm\ntt5,7,E,Court métrage\n';
     expect(parseImdbRatings(csv, '').map((e) => e.work.title)).toEqual(['D', 'E']);
   });
 });
 
 describe('parseImdbRatings', () => {
-  it('lit les films avec ID IMDb, note sur 10 et date, et ignore les séries', () => {
+  it('reads films with IMDb ID, rating out of 10 and date, and ignores series', () => {
     const entries = parseImdbRatings(fixture, '2026-11-03T00:00:00Z');
     expect(entries.map((e) => e.work.title)).toEqual(['Hate', 'Forrest Gump', 'Despicable Me', 'The Blair Witch Project']);
     expect(entries[0]).toEqual({
@@ -56,21 +56,21 @@ describe('parseImdbRatings', () => {
     expect(entries[2]!.work.directors).toEqual(['Pierre Coffin', 'Chris Renaud']);
   });
 
-  it('tolère des en-têtes en minuscules et des colonnes absentes', () => {
+  it('accepts lowercase headers and missing columns', () => {
     const entries = parseImdbRatings('const,your rating,title\ntt0000001,7,Film\n', '');
     expect(entries[0]).toMatchObject({ work: { title: 'Film', externalIds: { imdb: 'tt0000001' } }, rating: { value: 7 } });
   });
 
-  it('refuse un fichier qui n’est pas un export de notes IMDb', () => {
+  it('rejects a file that is not an IMDb ratings export', () => {
     expect(() => parseImdbRatings('Name,Rating\nLa Haine,4.5\n', '')).toThrow(/Your Ratings/);
   });
 
-  it('se lit depuis des octets via parseExport', async () => {
+  it('reads from bytes through parseExport', async () => {
     const entries = await imdb.parseExport!({ name: 'ratings.csv', bytes: new TextEncoder().encode(fixture) });
     expect(entries).toHaveLength(4);
   });
 
-  it('se lit par fichier, sans accès réseau pour la lecture', async () => {
+  it('reads from a file, with no network access for reading', async () => {
     expect(imdb.capabilities.read).toBe('file');
   });
 });

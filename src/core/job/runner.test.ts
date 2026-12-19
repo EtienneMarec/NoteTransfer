@@ -13,7 +13,7 @@ import type { JobRow, TransferJob } from './types';
 
 const DEST_SCALE = SCALES.integersOf10;
 
-/** Destination simulée : un dictionnaire de notes, avec des pannes programmables. */
+/** Fake destination: a map of ratings, with scripted failures. */
 function fakeDestination(initial: Record<string, number> = {}) {
   const remote = new Map(Object.entries(initial));
   const writes: Array<[string, number]> = [];
@@ -42,7 +42,7 @@ function fakeDestination(initial: Record<string, number> = {}) {
       else remote.set(ref.id, value);
       if (crashAfterNextWrite) {
         crashAfterNextWrite = false;
-        throw new Error('service worker suspendu'); // simule une coupure juste après l'envoi
+        throw new Error('service worker suspended'); // simulates a cut right after sending
       }
       return { ok: true };
     },
@@ -83,7 +83,7 @@ function job(patch: Partial<TransferJob> = {}): TransferJob {
   };
 }
 
-/** Ligne AlloCiné (0,5–5) déjà rapprochée d'un film de destination. */
+/** AlloCiné row (0.5–5) already matched to a destination film. */
 function row(order: number, sourceValue: number, destId: string, existing: number | null = null): JobRow {
   const base: JobRow = {
     jobId: 'job1',
@@ -126,7 +126,7 @@ async function setup(rows: JobRow[], patch: Partial<TransferJob> = {}) {
 const statuses = async () => (await store.getRows('job1')).map((r) => `${r.rowId}:${r.status}`);
 
 describe('runWriteStep', () => {
-  it('s’arrête après le lot de test, puis reprend sur confirmation', async () => {
+  it('stops after the test batch, then resumes on confirmation', async () => {
     const dest = fakeDestination();
     await setup([row(1, 3.5, 'a'), row(2, 4, 'b'), row(3, 2.5, 'c')]);
 
@@ -142,7 +142,7 @@ describe('runWriteStep', () => {
     expect((await store.getRows('job1')).every((r) => r.outcome?.verified)).toBe(true);
   });
 
-  it('n’écrase jamais une note existante par défaut', async () => {
+  it('never overwrites an existing rating by default', async () => {
     const dest = fakeDestination({ a: 5 });
     await setup([row(1, 3.5, 'a', 5)], { testBatchConfirmed: true });
     expect(await runUntilStopped('job1', { store, destination: dest.adapter, ctx: ctx() })).toBe('done');
@@ -150,30 +150,30 @@ describe('runWriteStep', () => {
     expect(dest.remote.get('a')).toBe(5);
   });
 
-  it('ignore une ligne si une note est apparue depuis l’aperçu', async () => {
+  it('skips a row if a rating appeared since the preview', async () => {
     const dest = fakeDestination();
     await setup([row(1, 3.5, 'a')], { testBatchConfirmed: true });
-    dest.remote.set('a', 3); // modifiée à la main entre l'aperçu et l'écriture
+    dest.remote.set('a', 3); // changed by hand between the preview and the write
     await runUntilStopped('job1', { store, destination: dest.adapter, ctx: ctx() });
     expect(dest.writes).toEqual([]);
     expect(await statuses()).toEqual(['ac-1:skipped']);
   });
 
-  it('ne réécrit pas après une fermeture du navigateur si la note a bien été enregistrée', async () => {
+  it('does not write again after the browser closed if the rating was saved', async () => {
     const dest = fakeDestination();
     await setup([row(1, 3.5, 'a'), row(2, 4, 'b')], { testBatchConfirmed: true });
-    // État laissé par une coupure juste après l'envoi : la note est sur le site, la ligne est « in_flight ».
+    // State left by a cut right after sending: the rating is on the site, the row is in_flight.
     dest.remote.set('a', 7);
     await store.putRows([{ ...(await store.getRow('job1', 'ac-1'))!, status: 'in_flight', attempts: 1 }]);
 
-    // Reprise avec une nouvelle connexion à la même base, comme après un redémarrage.
+    // Resume with a new connection to the same database, as after a restart.
     const reopened = await openJobStore(`test-${dbCounter}`);
     expect(await runUntilStopped('job1', { store: reopened, destination: dest.adapter, ctx: ctx() })).toBe('done');
     expect(dest.writes).toEqual([['b', 8]]);
     expect((await reopened.getRow('job1', 'ac-1'))?.outcome?.message).toEqual(msg('outcome.verifiedOnResume'));
   });
 
-  it('vérifie avant de conclure à l’échec quand l’erreur survient après l’envoi', async () => {
+  it('checks before concluding failure when the error comes after sending', async () => {
     const dest = fakeDestination();
     await setup([row(1, 3.5, 'a')], { testBatchConfirmed: true });
     dest.crashAfterNextWrite();
@@ -182,7 +182,7 @@ describe('runWriteStep', () => {
     expect(dest.writes).toEqual([['a', 7]]);
   });
 
-  it('réessaie après une interruption si la note n’a pas été enregistrée', async () => {
+  it('retries after an interruption if the rating was not saved', async () => {
     const dest = fakeDestination();
     await setup([row(1, 3.5, 'a')], { testBatchConfirmed: true });
     await store.putRows([{ ...(await store.getRow('job1', 'ac-1'))!, status: 'in_flight', attempts: 1 }]);
@@ -192,10 +192,10 @@ describe('runWriteStep', () => {
     expect((await store.getRow('job1', 'ac-1'))?.attempts).toBe(2);
   });
 
-  it('se met en pause sur un blocage, puis reprend sans doublon', async () => {
+  it('pauses on a block, then resumes without duplicates', async () => {
     const dest = fakeDestination();
     await setup([row(1, 3.5, 'a'), row(2, 4, 'b')], { testBatchConfirmed: true });
-    dest.failNextWrite(new PauseError('blocked', raw('vérification Cloudflare'), { reason: 'challenge' }));
+    dest.failNextWrite(new PauseError('blocked', raw('Cloudflare check'), { reason: 'challenge' }));
 
     expect(await runUntilStopped('job1', { store, destination: dest.adapter, ctx: ctx() })).toBe('paused');
     expect((await store.getJob('job1'))?.pause).toMatchObject({ kind: 'blocked' });
@@ -209,7 +209,7 @@ describe('runWriteStep', () => {
     ]);
   });
 
-  it('marque en échec une écriture non confirmée à la relecture', async () => {
+  it('marks as failed a write not confirmed on read-back', async () => {
     const dest = fakeDestination();
     await setup([row(1, 3.5, 'a')], { testBatchConfirmed: true });
     dest.dropNextWrite();
@@ -219,15 +219,15 @@ describe('runWriteStep', () => {
     expect(render(r?.outcome?.message, 'fr')).toContain('non confirmée');
   });
 
-  it('marque en échec une erreur HTTP sans arrêter le job', async () => {
+  it('marks an HTTP error as failed without stopping the job', async () => {
     const dest = fakeDestination();
     await setup([row(1, 3.5, 'a'), row(2, 4, 'b')], { testBatchConfirmed: true });
-    dest.failNextWrite(new HttpError(400, raw('requête refusée')));
+    dest.failNextWrite(new HttpError(400, raw('request refused')));
     expect(await runUntilStopped('job1', { store, destination: dest.adapter, ctx: ctx() })).toBe('done');
     expect(await statuses()).toEqual(['ac-1:failed', 'ac-2:done']);
   });
 
-  it('termine sans rien écrire un ancien job « simulation »', async () => {
+  it('finishes a legacy dry-run job without writing anything', async () => {
     const dest = fakeDestination();
     await setup([row(1, 3.5, 'a'), row(2, 4, 'b')], { dryRun: true, testBatchConfirmed: true, backupSavedAt: undefined });
     expect(await runUntilStopped('job1', { store, destination: dest.adapter, ctx: ctx() })).toBe('done');
@@ -237,7 +237,7 @@ describe('runWriteStep', () => {
 });
 
 describe('startWriting', () => {
-  it('refuse un transfert réel sans sauvegarde préalable', async () => {
+  it('refuses to write without a prior backup', async () => {
     await store.putJob(job({ backupSavedAt: undefined }));
     expect(await startWriting(store, 'job1')).toBe(false);
   });
@@ -247,7 +247,7 @@ describe('planRow', () => {
   const plan = (r: JobRow, conflictPolicy: 'keep' | 'overwrite' = 'keep') =>
     planRow({ row: r, destinationScale: DEST_SCALE, rounding: 'nearest', conflictPolicy });
 
-  it('ne sélectionne pas une correspondance à vérifier tant qu’elle n’est pas validée', () => {
+  it('does not select a match to check until it is approved', () => {
     const r = row(1, 3.5, 'a');
     const review = { ...r, match: { ...r.match!, confidence: 'review' as const } };
     expect(plan(review)).toMatchObject({ action: 'skip_review', selected: false });
@@ -257,7 +257,7 @@ describe('planRow', () => {
     });
   });
 
-  it('distingue note identique, conflit conservé et écrasement explicite', () => {
+  it('tells apart identical rating, kept conflict and explicit overwrite', () => {
     expect(plan(row(1, 3.5, 'a', 7))).toMatchObject({ action: 'skip_identical', selected: false });
     expect(plan(row(1, 3.5, 'a', 5))).toMatchObject({ action: 'skip_conflict', selected: false });
     expect(plan(row(1, 3.5, 'a', 5), 'overwrite')).toMatchObject({ action: 'overwrite', selected: true });

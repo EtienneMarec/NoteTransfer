@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createLogger, redact, REDACTED, type LogRecord } from './log';
 
 describe('redact', () => {
-  it('masque les en-têtes et champs sensibles, quelle que soit la casse', () => {
+  it('masks sensitive headers and fields, whatever the case', () => {
     expect(
       redact({
         Authorization: 'Bearer abc',
@@ -24,26 +24,26 @@ describe('redact', () => {
     });
   });
 
-  it('masque les objets Headers', () => {
+  it('masks Headers objects', () => {
     const h = new Headers({ authorization: 'Bearer abc', 'content-type': 'application/json' });
     expect(redact(h)).toEqual({ authorization: REDACTED, 'content-type': 'application/json' });
   });
 
-  it('masque un jeton Bearer ou un JWT glissé dans une chaîne', () => {
-    expect(redact('échec avec Bearer abc.def')).toBe(`échec avec ${REDACTED}`);
+  it('masks a Bearer token or a JWT inside a string', () => {
+    expect(redact('failed with Bearer abc.def')).toBe(`failed with ${REDACTED}`);
     expect(redact('jwt=eyJhbGciOi.eyJzdWIiOi.c2lnbmF0dXJl')).toBe(`jwt=${REDACTED}`);
   });
 
-  it('parcourt les structures imbriquées', () => {
+  it('walks nested structures', () => {
     expect(redact({ req: { headers: [{ Cookie: 'a' }] } })).toEqual({ req: { headers: [{ Cookie: REDACTED }] } });
   });
 });
 
 describe('createLogger', () => {
-  it('ne transmet jamais de donnée sensible au sink', () => {
+  it('never passes sensitive data to the sink', () => {
     const records: LogRecord[] = [];
     const log = createLogger((r) => records.push(r), () => new Date('2026-01-01T00:00:00Z'));
-    log.warn('réponse 429 (Bearer secret123)', { headers: { authorization: 'Bearer secret123' } });
+    log.warn('response 429 (Bearer secret123)', { headers: { authorization: 'Bearer secret123' } });
     expect(JSON.stringify(records)).not.toContain('secret123');
     expect(records[0]).toMatchObject({ level: 'warn', at: '2026-01-01T00:00:00.000Z' });
   });
