@@ -1,6 +1,6 @@
-# Installer durablement et publier
+# Installing permanently and publishing
 
-## Générer les paquets
+## Building the packages
 
 ```bash
 npm ci
@@ -14,76 +14,76 @@ npm run zip:firefox
 npm run zip
 ```
 
-Résultat dans `dist/` :
+Output in `dist/`:
 
-| Fichier | Usage |
+| File | Use |
 |---|---|
-| `notes-transfert-<version>-firefox.zip` | Extension Firefox, à envoyer à addons.mozilla.org |
-| `notes-transfert-<version>-sources.zip` | Sources, exigées par Mozilla car le code est compilé (Vite) |
-| `notes-transfert-<version>-chrome.zip` | Extension Chrome / Edge |
+| `notes-transfert-<version>-firefox.zip` | Firefox extension, to upload to addons.mozilla.org |
+| `notes-transfert-<version>-sources.zip` | Sources, required by Mozilla because the code is bundled (Vite) |
+| `notes-transfert-<version>-chrome.zip` | Chrome / Edge extension |
 
-Pour publier une nouvelle version, augmentez `version` dans `package.json` (les boutiques refusent un numéro déjà utilisé).
+To publish a new version, increase `version` in `package.json`: stores refuse a version number that was already used.
 
-## Firefox : installation permanente
+## Firefox: permanent installation
 
-Firefox (version normale) n'accepte de façon permanente que les extensions **signées par Mozilla**. Un « module temporaire » chargé depuis `about:debugging` disparaît à la fermeture.
+Release Firefox only keeps extensions **signed by Mozilla**. A temporary add-on loaded from `about:debugging` is removed when the browser closes.
 
-### Recommandé : signature « hors boutique » (gratuite, privée)
+### Recommended: self-distributed signing (free, unlisted)
 
-1. Créez un compte développeur sur <https://addons.mozilla.org/developers/>.
-2. Cliquez sur « Soumettre un nouveau module », puis choisissez **« Sur votre propre site »** (*On your own*). L'extension ne sera pas listée publiquement.
-3. Envoyez `notes-transfert-<version>-firefox.zip`. Quand la page demande le code source, envoyez `notes-transfert-<version>-sources.zip` et indiquez la commande de build : `npm ci && npm run zip:firefox`.
-4. La validation est automatique, en général en quelques minutes. Téléchargez ensuite le fichier **`.xpi` signé**.
-5. Dans Firefox, ouvrez `about:addons`, cliquez sur la roue dentée, puis sur « Installer un module depuis un fichier… », et choisissez le `.xpi`.
+1. Create a developer account at <https://addons.mozilla.org/developers/>.
+2. Click "Submit a New Add-on", then choose **"On your own"**. The extension is not listed publicly.
+3. Upload `notes-transfert-<version>-firefox.zip`. When asked for the source code, upload `notes-transfert-<version>-sources.zip` and give the build command: `npm ci && npm run zip:firefox`.
+4. Validation is automatic, usually within minutes. Download the **signed `.xpi`**.
+5. In Firefox, open `about:addons`, click the gear icon, then "Install Add-on From File…", and choose the `.xpi`.
 
-L'extension reste installée et conserve ses données (transferts, correspondances mémorisées, réglages) d'un redémarrage à l'autre. Pour une mise à jour, refaites la même procédure avec un numéro de version plus élevé.
+The extension stays installed and keeps its data (transfers, remembered matches, settings) across restarts. To update, repeat with a higher version number.
 
-Équivalent en ligne de commande, avec les clés d'API de la page « Gérer les clés d'API » du compte développeur :
+Command-line equivalent, with the API keys from the developer account's "Manage API Keys" page:
 
 ```bash
 npx web-ext sign --source-dir dist/firefox-mv3 --channel unlisted --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"
 ```
 
-### Sans signature
+### Without signing
 
-Seules **Firefox Developer Edition**, **Nightly** et **ESR** permettent d'installer une extension non signée : dans `about:config`, passez `xpinstall.signatures.required` à `false`, puis installez le `.zip` renommé en `.xpi`. La version normale de Firefox ignore ce réglage.
+Only **Firefox Developer Edition**, **Nightly** and **ESR** can install an unsigned extension: in `about:config`, set `xpinstall.signatures.required` to `false`, then install the `.zip` renamed to `.xpi`. Release Firefox ignores this setting.
 
-> L'identifiant Firefox de l'extension est définitif depuis la version 1.0.0 (`{0ff0c5f4-4a4f-4db4-9b7a-9e3e4306817f}`). Les données d'un module temporaire chargé avant cette version ne sont pas reprises.
+> The extension's Firefox ID is final since version 1.0.0 (`{0ff0c5f4-4a4f-4db4-9b7a-9e3e4306817f}`). Changing it would lose the data of existing installations.
 
 ## Chrome / Edge
 
-Une extension chargée avec « Charger l'extension non empaquetée » (mode développeur, dossier `dist/chrome-mv3`) **reste installée** après un redémarrage. Chrome affiche simplement un rappel sur le mode développeur au démarrage. Ne déplacez pas le dossier : l'extension le lit à chaque lancement.
+An extension loaded with "Load unpacked" (developer mode, `dist/chrome-mv3` folder) **stays installed** after a restart. Chrome only shows a reminder about developer mode at startup. Do not move the folder: the extension is read from it at every launch.
 
-## Publier
+## Publishing
 
-### Code source
+### Source code and releases
 
-Le code est public sur <https://github.com/EtienneMarec/NoteTransfer>, sous licence MIT. Vous pouvez y joindre une *Release* GitHub contenant le `.xpi` signé et le `.zip` Chrome : c'est la façon la plus simple de partager l'extension sans passer par une boutique.
+The code is public at <https://github.com/EtienneMarec/NoteTransfer> under the MIT license. GitHub releases carry the Chrome and Firefox packages; a signed `.xpi` can be attached too.
 
-### addons.mozilla.org (public)
+### addons.mozilla.org (public listing)
 
-Procédure identique à la signature, mais en choisissant **« Sur ce site »** (*On this site*). Il faut prévoir :
+Same procedure as signing, choosing **"On this site"**. You will need:
 
-- une description, quelques captures d'écran et une catégorie ;
-- une politique de confidentialité : l'extension ne collecte ni ne transmet aucune donnée, ce que déclare déjà le manifeste (`data_collection_permissions: none`) ;
-- l'archive des sources (voir plus haut) ;
-- une possible relecture humaine, de quelques jours à quelques semaines.
+- a description, a few screenshots and a category;
+- a privacy policy: the extension collects and transmits no data, which the manifest already declares (`data_collection_permissions: none`);
+- the sources archive (see above);
+- possibly a human review, from a few days to a few weeks.
 
-### Chrome Web Store (public)
+### Chrome Web Store (public listing)
 
-- Compte développeur : inscription unique de 5 $ sur <https://chrome.google.com/webstore/devconsole>.
-- Envoyez `notes-transfert-<version>-chrome.zip`.
-- Remplissez l'onglet « Confidentialité » : usage unique (transférer ses notes de films), aucune donnée collectée, et la justification de chaque permission :
-  - `storage` : transferts et réglages en local ;
-  - `alarms` : reprise après la mise en veille du service worker ;
-  - `scripting` : envoyer les requêtes depuis un onglet du site, avec la session de l'utilisateur ;
-  - permissions d'hôte **optionnelles** : demandées seulement pour la plateforme choisie.
-- La relecture prend en général quelques jours.
+- Developer account: one-time US$5 registration at <https://chrome.google.com/webstore/devconsole>.
+- Upload `notes-transfert-<version>-chrome.zip`.
+- Fill in the "Privacy" tab: single purpose (transferring your movie ratings), no data collected, and a justification for each permission:
+  - `storage`: transfers and settings, stored locally;
+  - `alarms`: resuming after the service worker is suspended;
+  - `scripting`: sending requests from a tab of the site, with the user's session;
+  - **optional** host permissions: requested only for the platform the user picks.
+- Review usually takes a few days.
 
-### Avant de publier : points à peser
+### Before publishing: things to weigh
 
-- **Conditions d'utilisation des sites.** AlloCiné (art. 7.5 et 8.1) et IMDb interdisent l'automatisation, et l'écriture automatique sur SensCritique passe par une API non documentée. L'extension avertit et propose le mode « à la main », mais une boutique peut refuser ou retirer une extension qui automatise des sites contre leurs conditions, et un site peut contacter l'éditeur.
-- **Marques.** Les noms AlloCiné, SensCritique, Letterboxd et IMDb sont utilisés de façon descriptive. N'utilisez pas leurs logos dans l'icône, les captures ou la fiche de la boutique.
-- **Fragilité.** Les API internes peuvent changer à tout moment. L'extension se met alors en pause avec le message « adaptateur obsolète », mais il faudra la mettre à jour.
+- **The sites' terms of use.** AlloCiné (art. 7.5 and 8.1) and IMDb forbid automation, and automatic writing to SensCritique uses an undocumented API. The extension warns and offers a manual mode, but a store may refuse or remove an extension that automates sites against their terms, and a site may contact the publisher.
+- **Trademarks.** The names AlloCiné, SensCritique, Letterboxd and IMDb are used descriptively. Do not use their logos in the icon, the screenshots or the store listing.
+- **Fragility.** Internal APIs may change at any time. The extension then pauses with an "adapter outdated" message, but it will need an update.
 
-L'option la moins exposée est la signature « hors boutique » pour un usage personnel, plus le code sur GitHub. La publication en boutique est possible, mais ces trois points sont à décider en connaissance de cause.
+The least exposed option is self-distributed signing for personal use, plus the code on GitHub. A store listing is possible, but these three points should be decided knowingly.

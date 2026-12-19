@@ -1,32 +1,28 @@
 # SensCritique
 
-> Exploration du 2026-11-03 : d'abord sans compte, puis avec un compte connecté dans le navigateur intégré, en lecture seule.
-> Légende : ✅ vérifié sur le vrai site · 🔶 source tierce, non revérifié · ❓ à vérifier.
+Legend: ✅ checked on the real site · 🔶 third-party source, not checked again · ❓ not checked.
 
-## Résumé
+## Summary
 
-| Sujet | État |
+| Topic | Status |
 |---|---|
-| API officielle | Aucune API publique documentée |
-| Transport | GraphQL interne `https://apollo.senscritique.com/` (✅ appelé par le site, requêtes testées) |
-| Recherche | `searchAutocomplete` et `searchProductExplorer` (✅ testés en anonyme) |
-| Lecture des notes | `user(username).collection(universe: "movie", limit, offset)` → `otherUserInfos(username).rating` ✅ **testée connecté** |
-| Note existante | `product(id).currentUserInfos.rating` ✅ **testée connecté** (`null` sans session) |
-| Écriture | `mutation ProductRate($productId: Int!, $rating: Int!, $formatId: Int)` (✅ texte exact du site, ❓ jamais exécutée) |
-| Suppression | `productUnrate(...)` : Boolean! ✅ |
-| Authentification | En-tête `authorization: <valeur du cookie SC_AUTH>`, **sans** préfixe `Bearer` ✅ |
-| Échelle | Entiers 1 à 10 (✅ `rating: Int`, valeurs observées 7, 8, 9 ; bornes à confirmer au lot de test) |
-| Identifiants externes | **Aucun** : `imdbId`, `tmdbId`, `externalIds` et `imdb` sont refusés par le schéma ✅ |
-| Protection | Cloudflare (script `challenge-platform` chargé sur les pages) ✅ |
+| Official API | No documented public API |
+| Transport | Internal GraphQL at `https://apollo.senscritique.com/` ✅ |
+| Search | `searchAutocomplete` ✅ |
+| Reading ratings | `user(username).collection(universe: "movie", limit, offset)` → `otherUserInfos(username).rating` ✅ by direct request |
+| Existing rating | `product(id).currentUserInfos.rating` ✅ (`null` without a session) |
+| Writing | `productRate(productId, rating, formatId)` ✅ real write, verified on the site |
+| Authentication | `authorization: <value of the SC_AUTH cookie>` header, **without** a `Bearer` prefix ✅ |
+| Scale | Integers 1 to 10 ✅ |
+| External IDs | **None**: `imdbId`, `tmdbId` and `externalIds` are rejected by the schema ✅ |
+| Protection | Cloudflare (`challenge-platform` script on the pages) ✅ |
 
-## Identifiants
+## Identifiers
 
-- URL : `https://www.senscritique.com/film/<slug>/<id>` ✅, par exemple `/film/la_haine/472094`.
-- `product.universe` vaut `1` pour les films ✅.
+- URL: `https://www.senscritique.com/film/<slug>/<id>` ✅
+- `product.universe` is `1` for films ✅
 
-## Recherche ✅
-
-Requête anonyme testée depuis la page :
+## Search ✅
 
 ```graphql
 query SearchAutocomplete($keywords: String!, $universe: String, $limit: Int) {
@@ -37,74 +33,52 @@ query SearchAutocomplete($keywords: String!, $universe: String, $limit: Int) {
 }
 ```
 
-Avec `{keywords: "la haine", universe: "movie", limit: 5}`, la réponse est 200 avec 5 films. `originalTitle` vaut `null` quand il est identique au titre.
+`originalTitle` is `null` when it equals the title. Product details (`yearOfProduction`, `duration` **in seconds**, `directors { name }`) come from `product(id)`.
 
-Détail d'un produit, testé en anonyme ✅ :
-
-```graphql
-{ product(id: 472094) { id title originalTitle yearOfProduction dateRelease duration universe directors { name } } }
-```
-
-Réponse : `duration: 5880` (**en secondes**), `yearOfProduction: 1995`, `directors: [{name: "Mathieu Kassovitz"}]`.
-
-`searchProductExplorer(query, filters, sortBy, offset, limit)` existe aussi et renvoie le fragment `ProductList` et `currentUserInfos` ✅.
-
-## Note existante ✅
+## Existing rating ✅
 
 ```graphql
-query ($id: Int!) { product(id: $id) { id currentUserInfos { rating isDone isWished dateDone review { url } } } }
+query ($id: Int!) { product(id: $id) { id currentUserInfos { rating isDone isWished } } }
 ```
 
-Connecté : `{"rating": 8, "isDone": true, ...}`. Sans en-tête `authorization` : `currentUserInfos: null`. Fixture : `src/adapters/senscritique/__fixtures__/current-user-infos.json`.
+Signed in: `{"rating": 8, "isDone": true, ...}`. Without the `authorization` header: `currentUserInfos: null`.
 
-## Lecture des notes ✅
+## Reading ✅
 
-- `query { me { username } }` donne le pseudo de la session.
-- `user(username: $u) { collection(universe: "movie", limit: $limit, offset: $offset) { total products { id title originalTitle yearOfProduction duration directors { name } otherUserInfos(username: $u) { rating dateDone } } } }` renvoie les films, avec une **date** (`dateDone`), contrairement à AlloCiné.
-- `total` vaut 568 sur le compte testé : la collection inclut probablement aussi les films vus sans note ou en envie. Il faudra filtrer par `action` (enum `ProductAction`, valeurs à lister) ou ignorer `rating: null`.
+- `query { me { username } }` gives the session's username.
+- `user(username) { collection(universe: "movie", limit, offset) { total products { ... otherUserInfos(username) { rating dateDone } } } }` returns the films with a **date** (`dateDone`), unlike AlloCiné.
+- The collection also contains films watched without a rating or on the wishlist: the adapter ignores entries without a rating.
 
-## Écriture
+## Writing ✅
 
-- Texte exact utilisé par le site (module chargé à la demande) ✅ :
-  `mutation ProductRate($productId: Int!, $rating: Int!, $formatId: Int) { productRate(productId: $productId, rating: $rating, formatId: $formatId) { id currentUserInfos { ...ProductUserInfos } } }`
-- La réponse optimiste du site met `isDone: true` et `isWished: false`. **Noter un film le retire donc des envies.** C'est à signaler dans l'aperçu.
-- Vérification après écriture : relire `product(id).currentUserInfos.rating`.
-- Jamais exécutée : le premier vrai test sera le lot de test, avec ton accord.
+- Exact mutation used by the site: `mutation ProductRate($productId: Int!, $rating: Int!, $formatId: Int) { productRate(productId: $productId, rating: $rating, formatId: $formatId) { id currentUserInfos { ... } } }`
+- **Rating a film marks it as watched and removes it from the wishlist** (`isDone: true`, `isWished: false`). The preview says so.
+- Verification after writing: `product(id).currentUserInfos.rating` is read back.
+- Tested in Firefox on a real account: dry run of a full transfer, then one real write, verified on the site.
 
-## Authentification ✅
+## Authentication ✅
 
-- Le client Apollo du site ajoute `authorization: <cookie SC_AUTH>` quand un utilisateur est connecté. Il ajoute aussi `Apollo-Require-Preflight: true` pour les envois de fichiers (inutile ici).
-- Le cookie `SC_AUTH` est lisible en JavaScript sur `www.senscritique.com`, donc accessible au script de contenu.
-- En cas de code `UNAUTHENTICATED` ou `auth/unauthenticated-user`, le site recharge la page. L'adaptateur renverra `signed_out`.
-- Approche retenue : le script de contenu d'un onglet `senscritique.com` lit le cookie et envoie la requête. Le jeton ne quitte jamais l'onglet.
+- The site's Apollo client adds `authorization: <SC_AUTH cookie>` when a user is signed in. The cookie is readable from JavaScript on `www.senscritique.com`.
+- `UNAUTHENTICATED` / `auth/unauthenticated-user` errors are reported as `signed_out`.
+- The header is built inside a SensCritique tab; the token never leaves the tab.
 
-## Limites observées
+## Limits
 
-- Aucun en-tête de rate limit dans les réponses `apollo` ✅
-- Réglages utilisés par SensBoxd 🔶 : 2 s minimum entre requêtes, 5 tentatives, backoff de base 4 s sur 429/502/503/504.
-- Cloudflare peut afficher un challenge. Il faut le détecter (HTML au lieu de JSON, statut 403 ou 503, en-tête `cf-mitigated`), mettre en pause et prévenir l'utilisateur.
+- No rate-limit headers in `apollo` responses ✅. The extension keeps 2 to 4 s between requests, 5 attempts and a 4 s base backoff on 429/5xx, in line with other tools 🔶.
+- Cloudflare may show a challenge: it is detected (HTML instead of JSON, 403 or 503, `cf-mitigated` header), the transfer pauses and the user is told.
 
-## Points fragiles
+## Fragile points
 
-- API interne non documentée. Les noms d'opérations ont déjà changé (le schéma communautaire `critique_api` était différent).
-- Le serveur valide strictement les requêtes : un champ supprimé fait échouer toute la requête. Les requêtes doivent rester minimales.
-- Pas d'ID externe : la correspondance repose sur le titre, le titre original, l'année, le réalisateur et la durée.
+- Undocumented internal API; operation names have changed in the past.
+- The server strictly validates queries: one removed field fails the whole query, so queries stay minimal.
+- No external ID: matching relies on title, original title, year, director and runtime.
 
-## Conditions d'utilisation
+## Terms of use
 
-Source : <https://senscritique.notion.site/Conditions-G-n-rales-d-Utilisation-7299753eb9a7458dacf185bc2aecc16a> (lien de `senscritique.com/cgu`).
+Source: <https://senscritique.notion.site/Conditions-G-n-rales-d-Utilisation-7299753eb9a7458dacf185bc2aecc16a> (linked from `senscritique.com/cgu`).
 
-- Pas de clause explicite sur les robots, le scraping ou l'automatisation ✅ (lecture complète des articles 1 à 11).
-- **Art. 8** : « l'exploitation quelle qu'elle soit de tout ou partie de ce Site » est interdite sans autorisation expresse.
-- **Art. 3** : suppression du compte possible en cas de non-respect des règles de conduite. Ces règles portent sur le contenu des publications.
-- `robots.txt` interdit aux robots `/recherche`, `*.json` et `?page=` ✅
+- No explicit clause about robots, scraping or automation ✅
+- **Art. 8**: "any use of all or part of this Site" is forbidden without express permission.
+- `robots.txt` disallows `/recherche`, `*.json` and `?page=` for robots ✅
 
-**Lecture** : noter ses propres films via l'API utilisée par le site n'est pas explicitement interdit, mais ce n'est pas autorisé non plus. Le risque est plus faible qu'avec AlloCiné, à condition de garder un rythme modéré.
-
-## Reste à vérifier
-
-1. ~~En-tête d'authentification~~ ✅
-2. ~~Mutation exacte~~ ✅
-3. Bornes de l'échelle (1 à 10) et réponse réelle de `ProductRate` : au lot de test.
-4. ~~`checkSession()` via `Me`~~ ✅
-5. Valeurs de l'enum `ProductAction` pour filtrer les films notés (seulement si SensCritique sert de source).
+Rating one's own films through the API the site uses is neither explicitly forbidden nor allowed. The risk is lower than with AlloCiné, provided the pace stays moderate.

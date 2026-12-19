@@ -1,65 +1,56 @@
 # IMDb
 
-> Exploration documentaire du 2026-11-03.
-> Légende : ✅ vérifié · 🔶 source tierce · ❓ à vérifier.
+Legend: ✅ checked · 🔶 third-party source · ❓ not checked.
 
-## Résumé
+## Summary
 
-| Sujet | État |
+| Topic | Status |
 |---|---|
-| API officielle | Aucune API grand public. L'offre de données d'IMDb est commerciale (sous licence) |
-| Lecture | **Fichier** : export CSV officiel des notes (Your Ratings > ⋮ > Export) 🔶 |
-| Écriture | Aucune méthode officielle. Au choix : API interne `rateTitle` (avertissement, ✅ vérifiée sur un compte de test) ou mode « à la main » |
-| Échelle | Entiers 1 à 10 |
-| IDs | `tt…` : c'est l'identifiant externe de référence |
-| CGU | Robots, data mining et screen scraping explicitement interdits ✅ |
+| Official API | No consumer API. IMDb's data offer is commercial (licensed) |
+| Reading | **File**: the official CSV export of your ratings ✅ |
+| Writing | No official method. Either the internal `rateTitle` API (with a warning) ✅ on a test account, or manual mode |
+| Scale | Integers 1 to 10 |
+| IDs | `tt…`, the reference external ID |
+| Terms of use | Robots, data mining and screen scraping explicitly forbidden ✅ |
 
-## Lecture par fichier 🔶
+## Reading from the export file ✅
 
-- Colonnes connues : `Const` (ID `tt…`), `Your Rating`, `Date Rated` (AAAA-MM-JJ), `Title`, `Original Title` ❓, `Year`, `Runtime (mins)`, `Directors`, `Title Type`, `URL`.
-- C'est la meilleure source possible : chaque ligne porte l'ID IMDb. Vers Letterboxd ou Trakt, la correspondance sera exacte.
-- Il faut confirmer les en-têtes sur un vrai export anonymisé. Ils ont changé au fil des années, avec par exemple un export asynchrone sur la page « Exports » ❓
+- Columns are recognized regardless of case and punctuation: `Const`, `Your Rating`, `Date Rated`, `Title`, `Original Title`, `Year`, `Runtime (mins)`, `Directors`, `Title Type`. Only `Const` and `Your Rating` are required.
+- `Title Type` is translated into the account's language (`Film` in a French export), so the adapter drops the types that are not films (series, episodes, shows, games…) rather than listing the film types. Series are ignored in version 1.
+- The `tt…` ID is kept in `externalIds.imdb`, so matching towards Letterboxd is exact.
+- Tested on a real export from a test account and on a synthetic fixture.
 
-## Implémentation (`src/adapters/imdb`)
+## Writing: two modes
 
-- L'utilisateur choisit le CSV d'export. Les colonnes sont reconnues sans tenir compte de la casse ni de la ponctuation (`Const`, `Your Rating`, `Date Rated`, `Title`, `Original Title`, `Year`, `Runtime (mins)`, `Directors`, `Title Type`).
-- Seuls les types « Movie », « TV Movie » et « Video » sont gardés : les séries sont ignorées en V1.
-- L'ID `tt…` est conservé dans `externalIds.imdb` : la correspondance vers Letterboxd est donc exacte.
-- **Tests** : sur l'export réel d'un compte de test (`__fixtures__/ratings.real-fr.csv`, où le type vaut « Film ») et sur une fixture synthétique (série, plusieurs réalisateurs).
+IMDb has neither a public write API nor an official importer. The user chooses.
 
-## Écriture : deux modes au choix (décision du 2026-11-04)
+### Automatic, through the internal API (blocking warning)
 
-IMDb n'a ni API publique d'écriture ni import officiel. L'utilisateur choisit :
+Checked on a test account:
 
-### Automatique, par l'API interne (avertissement bloquant)
+- **Endpoint**: `POST https://api.graphql.imdb.com/`, plain GraphQL queries authenticated by the **site's cookies**: `fetch` with `credentials: 'include'` from a `www.imdb.com` tab, with no special header ✅
+- **Write**: `mutation UpdateTitleRating($rating: Int!, $titleId: ID!) { rateTitle(input: {rating, titleId}) { rating { value } } }` ✅
+  - `rating: 11` → `BAD_USER_INPUT` "Rating must be between 0 and 10" ✅
+  - **`rating: 0` DELETES the rating** ✅: the adapter only sends integers from 1 to 10.
+  - Rating a film twice replaces the rating, without a duplicate.
+- **Existing rating**: `title(id) { userRating { value } }` ✅. Without a session: `FORBIDDEN` "Authentication required", reported as signed out.
+- **Search**: `mainSearch(first, options: { searchTerm, type: TITLE, titleSearchOptions: { type: [MOVIE] } })` ✅. With a known IMDb ID (IMDb or Letterboxd export), the adapter reads `title(id)` directly.
+- Every API response states that public, commercial and non-private use of the data is not allowed. Use stays personal, but it still automates the site, which the terms forbid: hence the warning, which also mentions that an IMDb account is often an Amazon account.
 
-Vérifié sur un compte de test le 2026-11-04 :
+### Manual (no request to IMDb)
 
-- **Endpoint** : `POST https://api.graphql.imdb.com/`. Requêtes GraphQL en clair (pas seulement des requêtes persistantes), authentifiées par les **cookies du site** : `fetch` avec `credentials: 'include'` depuis un onglet `www.imdb.com`, sans en-tête particulier ✅
-- **Écriture** : `mutation UpdateTitleRating($rating: Int!, $titleId: ID!) { rateTitle(input: {rating, titleId}) { rating { value } } }` (relevée sur le site lors d'un clic) ✅
-  - `rating: 11` → `BAD_USER_INPUT` « Rating must be between 0 and 10 » ✅
-  - **`rating: 0` SUPPRIME la note** ✅ : l'adaptateur n'envoie que des entiers de 1 à 10.
-  - Noter deux fois un film remplace la note, sans doublon.
-- **Note existante** : `title(id) { userRating { value } }` ✅. Sans session : `FORBIDDEN` « Authentication required but not provided » ✅, traité comme une déconnexion.
-- **Recherche** : `mainSearch(first, options: { searchTerm, type: TITLE, titleSearchOptions: { type: [MOVIE] } })` renvoie l'ID, les titres, l'année, la durée et les réalisateurs ✅. Avec un ID IMDb connu (export IMDb, Letterboxd), l'adaptateur lit directement `title(id)`.
-- **Bout en bout** : les 6 films AlloCiné (fixtures réelles) → IMDb avec le vrai adaptateur et le vrai moteur d'écriture. 3 créations (MIIB → 6, Moi moche et méchant → 5, Blair Witch → 10) et 3 notes identiques ignorées, toutes contre-vérifiées ensuite par une lecture directe ✅
-- Chaque réponse de l'API rappelle : « Public, commercial, and/or non-private use of the IMDb data provided by this API is not allowed. » L'usage reste personnel, mais il s'agit bien d'automatiser le site, ce que les conditions interdisent : d'où l'avertissement.
+- The extension prepares the list: film, converted rating, and a link to the exact title page when the IMDb ID is known, otherwise to a film search (`/find/?q=<original title> <year>&s=tt&ttype=ft`).
+- The user rates each film on IMDb and marks it "Done" or "Skip" (a mark can be undone).
+- The current IMDb export can be added to filter out films already rated ("sure" matches only).
+- Tested with fixtures only (no network request by design).
 
-### À la main (aucune requête vers IMDb)
+## Terms of use ✅
 
-- L'extension prépare la liste : film, note convertie, et lien vers la fiche exacte si l'ID IMDb est connu, sinon vers une recherche de films (`/find/?q=<titre original> <année>&s=tt&ttype=ft`).
-- L'utilisateur note lui-même sur IMDb, puis coche « Fait » ou « Sauter ». Une coche peut être annulée.
-- L'export IMDb actuel peut être ajouté pour écarter les films déjà notés (correspondances sûres uniquement).
-- **Testé sur fixtures uniquement** (pipeline et interface, aucune requête réseau par conception).
+Source: <https://www.imdb.com/conditions>
 
-## Conditions d'utilisation ✅
-
-Source : <https://www.imdb.com/conditions>
-
-- Interdiction du data mining, des robots, du screen scraping et des outils équivalents sans accord écrit.
-- Licence limitée à un usage personnel et non commercial.
-- Page d'aide sur l'usage des données (<https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX>) : un usage personnel et non commercial n'est autorisé qu'à partir des jeux de données officiels, et les robots et outils d'extraction sont interdits.
-- Conséquences :
-  - les permissions sur `www.imdb.com` et `api.graphql.imdb.com` ne sont demandées **que** pour le mode automatique ;
-  - la lecture d'un export et le mode « à la main » n'envoient rien à IMDb ;
-  - le mode automatique affiche un avertissement bloquant, qui mentionne aussi le compte Amazon souvent associé.
+- Data mining, robots, screen scraping and similar tools are forbidden without written consent.
+- The licence is limited to personal, non-commercial use.
+- Consequences in the extension:
+  - access to `www.imdb.com` and `api.graphql.imdb.com` is requested **only** for automatic writing;
+  - reading an export and manual mode send nothing to IMDb;
+  - automatic mode shows a blocking warning.

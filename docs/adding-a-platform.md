@@ -1,70 +1,70 @@
-# Ajouter une plateforme
+# Adding a platform
 
-Une plateforme = **un adaptateur**, plus son enregistrement et ses permissions. Le noyau (conversion, correspondance, file de requêtes, reprise, aperçu, rapport) ne change pas.
+A platform is **one adapter**, plus its registration and its permissions. The core (conversion, matching, request queue, resuming, preview, report) does not change.
 
-## 1. Explorer et documenter d'abord
+## 1. Explore and document first
 
-Créez `docs/platforms/<nom>.md` sur le modèle des fiches existantes :
+Create `docs/platforms/<name>.md` following the existing pages:
 
-- méthodes de lecture et d'écriture (API officielle, API interne du site, fichier d'export ou d'import) ;
-- authentification, pagination, échelle de notes, identifiants externes disponibles (IMDb, TMDB) ;
-- limites observées, points fragiles ;
-- **conditions d'utilisation** : toute restriction d'automatisation doit être signalée avant de coder.
+- read and write methods (official API, the site's internal API, export or import file);
+- authentication, pagination, rating scale, available external IDs (IMDb, TMDB);
+- observed limits and fragile points;
+- **terms of use**: any restriction on automation must be raised before writing code.
 
-Ne supposez jamais qu'un endpoint ou un champ existe : vérifiez-le sur le vrai site, et marquez chaque point « vérifié » ou « à vérifier ».
+Never assume an endpoint or a field exists: check it on the real site.
 
-## 2. Déclarer les origines
+## 2. Declare the origins
 
-Dans `src/core/permissions.ts`, ajoutez la plateforme à `HOST_PERMISSIONS` avec les origines strictement nécessaires. Elles deviennent automatiquement des `optional_host_permissions`, demandées seulement quand l'utilisateur choisit cette plateforme. Une plateforme qui fonctionne uniquement par fichiers n'a pas d'origine.
+In `src/core/permissions.ts`, add the platform to `HOST_PERMISSIONS` with the strictly necessary origins. They automatically become `optional_host_permissions`, requested only when the user picks this platform. A platform that only works with files has no origin.
 
-## 3. Écrire l'adaptateur
+## 3. Write the adapter
 
-Créez `src/adapters/<nom>/` :
+Create `src/adapters/<name>/`:
 
 ```
-index.ts         l'objet PlatformAdapter
-queries.ts       requêtes (GraphQL, URL d'API), avec la date de vérification
-parse.ts         conversion des réponses vers le format pivot (fonctions pures)
-__fixtures__/    réponses réelles anonymisées
-<nom>.test.ts    tests sur les fixtures
+index.ts         the PlatformAdapter object
+queries.ts       requests (GraphQL, API URLs), with the date they were checked
+parse.ts         conversion of responses to the pivot format (pure functions)
+__fixtures__/    real, anonymized responses
+<name>.test.ts   tests on the fixtures
 ```
 
-L'interface complète est dans `src/core/adapter.ts`. Les points essentiels :
+The full interface is in `src/core/adapter.ts`. The main members:
 
-| Membre | Rôle |
+| Member | Role |
 |---|---|
-| `capabilities.read` / `.write` | `'api'`, `'site'`, `'file'` ou `null`. L'interface ne propose que les transferts possibles. |
-| `capabilities.scale` | Échelle native (`min`, `max`, `step`). La conversion est faite par le noyau. |
-| `capabilities.termsWarning` | Avertissement bloquant à accepter avant le premier usage. |
-| `capabilities.writeSideEffects` | Effets de bord d'une écriture, affichés dans l'aperçu. |
-| Textes affichés (`notes`, `termsWarning`, `writeSideEffects`, consignes) | Type `Localized` : `{ fr, en }`. Les erreurs et raisons passent par `msg(clé, paramètres)` de `core/i18n.ts`. Un test échoue si une langue manque. |
-| `site` | Pour `'site'` : page d'accueil, motifs d'onglet, cookie et en-tête d'authentification. Les requêtes sont exécutées depuis un onglet du site ; le jeton ne quitte jamais l'onglet. |
-| `checkSession` | `ok`, `signed_out` (avec lien de connexion), `blocked` ou `needs_setup`. |
-| `readRatings(ctx, cursor)` | Une page à la fois, avec un curseur sérialisable, pour reprendre après une suspension du service worker. |
-| `searchFilm(ctx, query)` | Candidats avec le plus d'indices possible (titre original, année, réalisateurs, durée, IDs externes). Le score est calculé par le noyau. |
-| `getExistingRating` | Note actuelle de l'utilisateur, ou `null`. Sert aux conflits, à l'idempotence et à la vérification après écriture : elle doit être fiable. |
-| `writeRating(ctx, ref, value)` | `value` est déjà dans l'échelle de la plateforme. Une écriture doit être idempotente. |
-| `parseUrl` / `getFilm` | Permettent à l'utilisateur de corriger une correspondance en collant l'adresse d'une fiche. |
-| `parseExport` / `buildImportFiles` | Pour les plateformes par fichiers (`read: 'file'` / `write: 'file'`), avec `importInstructions`. |
-| `manualWrite` | Mode « à la main » : `linkFor(work)` renvoie la fiche exacte ou une recherche, plus des instructions. Aucune requête n'est envoyée. Si l'adaptateur a aussi `write: 'site'`, l'interface propose le choix des deux modes. |
-| `site.credentials` | `'include'` quand l'API est sur un autre domaine que la page et s'authentifie par les cookies du site (IMDb). `site.auth` est alors absent. |
+| `capabilities.read` / `.write` | `'api'`, `'site'`, `'file'` or `null`. The UI only offers possible transfers. |
+| `capabilities.scale` | Native scale (`min`, `max`, `step`). The core does the conversion. |
+| `capabilities.termsWarning` | Blocking warning to accept before first use. |
+| `capabilities.writeSideEffects` | Side effects of a write, shown in the preview. |
+| Displayed texts (`notes`, `termsWarning`, `writeSideEffects`, instructions) | Type `Localized`: `{ fr, en }`. Errors and reasons go through `msg(key, params)` from `core/i18n.ts`. A test fails if a language is missing. |
+| `site` | For `'site'`: home page, tab patterns, authentication cookie and header. Requests run from a tab of the site; the token never leaves the tab. |
+| `site.credentials` | `'include'` when the API is on another domain than the page and authenticates with the site's cookies (IMDb). `site.auth` is then absent. |
+| `checkSession` | `ok`, `signed_out` (with a login link), `blocked` or `needs_setup`. |
+| `readRatings(ctx, cursor)` | One page at a time, with a serializable cursor, so a suspended service worker can resume. |
+| `searchFilm(ctx, query)` | Candidates with as many clues as possible (original title, year, directors, runtime, external IDs). The core computes the score. |
+| `getExistingRating` | The user's current rating, or `null`. Used for conflicts, idempotence and verification after writing: it must be reliable. |
+| `writeRating(ctx, ref, value)` | `value` is already in the platform's scale. A write must be idempotent. |
+| `parseUrl` / `getFilm` | Let the user fix a match by pasting the URL of a title page. |
+| `parseExport` / `buildImportFiles` | For file-based platforms (`read: 'file'` / `write: 'file'`), with `importInstructions`. |
+| `manualWrite` | Manual mode: `linkFor(work)` returns the exact title page or a search, plus instructions. No request is sent. If the adapter also has `write: 'site'`, the UI offers both modes. |
 
-Règles :
+Rules:
 
-- **Ne faites jamais de `fetch` vous-même** : passez par `ctx.http.request` ou `gql(ctx, …)`. Le noyau gère la file par hôte, le délai aléatoire, le backoff, `Retry-After`, la détection de CAPTCHA et la pause.
-- Levez `PauseError` pour ce qui doit arrêter tout le transfert (`signed_out`, `adapter_outdated`, `blocked`). Une erreur ordinaire ne fait échouer que la ligne en cours.
-- Ne mettez dans le format pivot aucun identifiant qui révèle l'utilisateur.
-- Gardez les requêtes minimales : un champ supprimé côté site ne doit casser que ce qui l'utilise.
+- **Never call `fetch` yourself**: use `ctx.http.request` or `gql(ctx, …)`. The core handles the per-host queue, the random delay, backoff, `Retry-After`, CAPTCHA detection and pausing.
+- Throw `PauseError` for what must stop the whole transfer (`signed_out`, `adapter_outdated`, `blocked`). An ordinary error only fails the current row.
+- Never put an identifier that reveals the user in the pivot format.
+- Keep requests minimal: a field removed on the site should only break what uses it.
 
-## 4. Enregistrer
+## 4. Register
 
-Ajoutez l'adaptateur à `ADAPTERS` dans `src/adapters/registry.ts`.
+Add the adapter to `ADAPTERS` in `src/adapters/registry.ts`.
 
-## 5. Tester
+## 5. Test
 
-- **Fixtures** : réponses réelles, anonymisées (aucun pseudo, e-mail, identifiant d'utilisateur ni jeton). Indiquez leur origine et leur date dans un champ `_comment`.
-- **Tests d'adaptateur** : requêtes envoyées (URL, variables), parsing, pagination, session absente, erreurs.
-- **Bout en bout** : ajoutez un cas dans `src/core/job/pipeline.test.ts` si la plateforme apporte un comportement nouveau.
-- **Sur le vrai site** : lecture d'abord, puis simulation complète, puis un lot de test de quelques films, **uniquement avec l'accord explicite du propriétaire du compte**. Consignez le résultat dans `docs/verification.md`.
+- **Fixtures**: real responses, anonymized (no username, e-mail, user ID or token). State their origin and date in a `_comment` field.
+- **Adapter tests**: requests sent (URL, variables), parsing, pagination, missing session, errors.
+- **End to end**: add a case to `src/core/job/pipeline.test.ts` if the platform brings new behaviour.
+- **On the real site**: reading first, then a test batch of one or a few films, **only with the explicit consent of the account owner**.
 
-Une fonctionnalité n'est terminée que lorsqu'elle a été testée, et la documentation doit dire si elle l'a été sur le vrai site ou seulement sur des fixtures.
+Document whether each feature was tested on the real site or only with fixtures.

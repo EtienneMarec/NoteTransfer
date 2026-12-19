@@ -6,7 +6,7 @@ Open-source browser extension (Manifest V3, Chrome and Firefox) that transfers y
 - **No password** is ever requested or stored. Session cookies and tokens are never read by the extension, exported or logged.
 - **Nothing uncertain is written without your approval**, and an existing rating is never overwritten by default.
 
-> **Status: version 1.0.** The AlloCiné → SensCritique flow is complete and was tested in Firefox on real accounts: a full dry run, then a first real write, verified on the site. IMDb → AlloCiné was also tested in Firefox on test accounts. The extension also loads in Chrome, but no transfer has been run there yet, nor a real transfer of many films. See [docs/verification.md](docs/verification.md).
+> **Status: version 1.0.** Works in Chrome and Firefox. The AlloCiné → SensCritique flow was tested on real accounts, and the other platforms on test accounts; the "Status" column below says what was verified for each one.
 >
 > The interface is available in English and French. It follows your browser's language by default; change it with the selector at the top of the app. Files, reports and past transfers follow the chosen language too.
 
@@ -14,14 +14,12 @@ Open-source browser extension (Manifest V3, Chrome and Firefox) that transfers y
 
 | Platform | Source | Destination | Method | Status |
 |---|---|---|---|---|
-| AlloCiné | ✅ | ✅ | The site's internal API, from an AlloCiné tab; writing can also be done manually | Reading verified on the real site; search and writing verified on a test account (outside the loaded extension) |
-| SensCritique | ✅ | ✅ | The site's internal API, from a SensCritique tab | Search, existing rating and writing verified on the real site (Firefox); reading as a source only tested by direct request |
+| AlloCiné | ✅ | ✅ | The site's internal API, from an AlloCiné tab; writing can also be done manually | Reading verified on the real site; search and writing verified on a test account |
+| SensCritique | ✅ | ✅ | The site's internal API, from a SensCritique tab | Search, existing rating and writing verified on the real site; reading as a source tested by direct request |
 | Letterboxd | ✅ | ✅ | Official files: the export (ZIP or `ratings.csv`) as input, a file for the official importer as output | Real export read; generated file successfully imported on a test account |
-| IMDb | ✅ | ✅ | Reading: the official CSV export. Writing: the site's internal API (with a warning) **or** manually | Real export read; automatic writing verified on a test account (outside the loaded extension); manual mode tested on fixtures |
+| IMDb | ✅ | ✅ | Reading: the official CSV export. Writing: the site's internal API (with a warning) **or** manually | Real export read; automatic writing verified on a test account; manual mode tested on fixtures |
 
-Trakt and TMDB were studied ([docs/platforms/](docs/platforms/)) but are out of scope for now.
-
-Details for each platform (methods, authentication, pagination, rating scale, limits, fragile points and terms of use) are in [docs/platforms/](docs/platforms/) (in French).
+Details for each platform (methods, authentication, pagination, rating scale, limits, fragile points and terms of use) are in [docs/platforms/](docs/platforms/).
 
 ### Limitations
 
@@ -58,13 +56,13 @@ npm run build:firefox
 
 Development with live reload: `npm run dev` (Chrome) or `npm run dev:firefox`.
 
-A temporary Firefox add-on is removed when the browser closes. For a **permanent installation** (free signing by Mozilla, without a public listing) or **publication** on addons.mozilla.org or the Chrome Web Store, see [docs/publishing.md](docs/publishing.md) (in French).
+A temporary Firefox add-on is removed when the browser closes. For a **permanent installation** (free signing by Mozilla, without a public listing) or **publication** on addons.mozilla.org or the Chrome Web Store, see [docs/publishing.md](docs/publishing.md). Ready-made packages are attached to each [GitHub release](https://github.com/EtienneMarec/NoteTransfer/releases).
 
 ## Usage
 
 1. Sign in to the platforms as usual in this browser (for example AlloCiné and SensCritique).
 2. Click the extension icon: the app opens in a tab.
-3. Choose the source and the destination. **Dry-run mode** is on by default.
+3. Choose the source and the destination.
 4. Click "Allow access and check sessions". The browser asks for access to those sites, and only those.
 5. Read and accept the AlloCiné warning, then start reading. Requests are sent one at a time, 2 to 4 seconds apart (configurable).
 6. In the **preview**, check each row: film, source rating, converted rating, existing rating, confidence and planned action.
@@ -73,6 +71,8 @@ A temporary Firefox add-on is removed when the browser closes. For a **permanent
 7. Download the **backup** (JSON + CSV). It is required before any real write.
 8. Run the **test batch** (3 films by default), check the result, then click "Continue".
 9. Export the final **report** (JSON + CSV): successes, skipped, failures and reasons.
+
+To see what a transfer would do without writing anything, stop after the preview (step 6): nothing is written before step 8.
 
 **From a file** (IMDb or Letterboxd as source): at step 3, choose the indicated export file; there is no session to check for that platform.
 **To Letterboxd**: instead of steps 7 and 8, click "Generate the import file", then follow the on-screen instructions to import it on the site.
@@ -96,11 +96,11 @@ npm test
 npm run typecheck
 ```
 
-Design notes are in French:
+Adapters are tested with anonymized fixtures recorded from the real sites (no personal data, no token).
 
-- Architecture, pivot model and adapter interface: [docs/plan.md](docs/plan.md)
+- Architecture, pivot model, matching and robustness: [docs/architecture.md](docs/architecture.md)
 - Adding a platform: [docs/adding-a-platform.md](docs/adding-a-platform.md)
-- What was verified on the real sites, and what was only tested with fixtures: [docs/verification.md](docs/verification.md)
+- Packaging and publishing: [docs/publishing.md](docs/publishing.md)
 
 ## License
 

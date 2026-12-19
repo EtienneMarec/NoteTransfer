@@ -1,6 +1,6 @@
 {
   "name": "notes-transfert",
-  "description": "Transférez vos notes de films d'une plateforme à une autre, en local.",
+  "description": "Transfer your movie ratings from one platform to another, locally.",
   "version": "1.0.0",
   "private": true,
   "license": "MIT",
